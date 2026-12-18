@@ -74,8 +74,9 @@ export default function App() {
             <MenuIcon />
           </button>
         </header>
-        <Table state={state} bindPeek={bind} peekKey={peekKey} glow={outro?.stage === 'glow'} />
-        <History history={state.history} effects={state.effects} bindPeek={bind} peekKey={peekKey} onDragStart={close} pendingRound={pendingRound} />
+        <Table state={state} bindPeek={bind} peekKey={peekKey} glow={outro?.stage === 'glow'}>
+          <History history={state.history} effects={state.effects} bindPeek={bind} peekKey={peekKey} onDragStart={close} pendingRound={pendingRound} />
+        </Table>
 
         {/* Hovering shows the card above the hand without covering it. */}
         {peek && !peek.pinned && preview}

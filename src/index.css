@@ -26,12 +26,9 @@
    * and taller. In between they grow in a straight line.
    */
   --app-h: 100dvh;
-  --slot-h: clamp(130px, calc(130px + (var(--app-h) - 660px) * 0.2316), 174px);
   --hand-w: min(92px, 23.5vw);
   --hand-h: clamp(112px, calc(112px + (var(--app-h) - 660px) * 0.1895), 148px);
   --hand-area: clamp(136px, calc(136px + (var(--app-h) - 660px) * 0.2105), 176px);
-  --hist-h: clamp(170px, calc(170px + (var(--app-h) - 660px) * 0.2421), 216px);
-  --round-w: clamp(84px, calc(84px + (var(--app-h) - 660px) * 0.0632), 96px);
   --gap-y: clamp(6px, calc(6px + (var(--app-h) - 660px) * 0.0211), 10px);
 
   color-scheme: dark;
@@ -140,29 +137,32 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .chip--mgr { color: var(--mgr); border-color: var(--mgr-line); background: #1f1712; }
 
 /* ---------- Table ---------- */
+/*
+ * One band: the history strip on the left, then Gary's slot above yours.
+ * Each history column holds that round's two cards, lined up with the two slots.
+ */
 
 .table {
-  /* The table never gets smaller than its cards need; the history gives way first. */
-  flex: 1 1 0; min-height: 158px; margin: var(--gap-y) 12px 0; padding: 10px; border-radius: 20px;
+  flex: 1 1 0; min-height: 200px; margin: var(--gap-y) 12px 0; padding: 10px; border-radius: 20px;
   background: var(--table); border: 1px solid var(--line-2);
-  display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 8px;
+  display: flex; align-items: center; gap: 10px;
   overflow: hidden;
   container-type: size;
 }
-/* Table cards shrink to whatever height the table has, down to a readable minimum. */
-.duel { --table-chrome: 70px; --slot-fit: clamp(84px, calc(100cqh - var(--table-chrome)), var(--slot-h)); }
-/* A cramped table drops the GARY / YOU labels to give the cards the room. */
-@container (max-height: 210px) {
-  .duel { --table-chrome: 50px; }
-  .slot__label { display: none; }
-  .vs { margin-top: 0; }
+/*
+ * Sizes come from the table's own height and width (container units, so they're set on
+ * the table's children, not the table itself):
+ *   --slot-fit  a table card's height: half the table, but never so wide that history has no room
+ *   --hist-fit  a history card's height: a bit smaller, so the cards in play stand out
+ *   --row-gap   the gap between the two slots
+ */
+.table > * {
+  --row-gap: 8px;
+  --slot-fit: clamp(84px, min(calc((100cqh - var(--row-gap)) / 2), 50cqw), 210px);
+  --hist-fit: calc(var(--slot-fit) * 0.8);
 }
-.duel { display: flex; align-items: center; gap: 12px; }
-.slot { display: flex; flex-direction: column; align-items: center; gap: 5px; }
-.slot__label { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; }
-.slot__label--dev { color: var(--dev); }
-.slot__label--mgr { color: var(--mgr); }
-.vs { font-family: var(--mono); font-size: 14px; font-weight: 700; color: #6b7482; margin-top: 16px; }
+.duel { flex: none; display: flex; flex-direction: column; gap: var(--row-gap); }
+.slot { display: flex; }
 .slot__empty {
   width: calc(var(--slot-fit) * 0.735); height: var(--slot-fit); border-radius: 12px; border: 2px dashed;
   display: flex; align-items: center; justify-content: center; text-align: center; padding: 10px;
@@ -172,11 +172,6 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .slot__empty--dev { border-color: var(--dev-line); }
 .slot__empty--dev.is-waiting { border-color: var(--dev); color: var(--text); }
 .slot__empty--mgr.is-waiting { border-color: var(--mgr); }
-
-.result {
-  display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 40px;
-  text-align: center; font-size: 13px; line-height: 1.35; color: var(--soft); padding: 0 4px;
-}
 
 /* ---------- Buttons ---------- */
 
@@ -239,15 +234,13 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .card--table.card--mgr { background: var(--mgr-bg); border-color: var(--mgr); }
 .card--table .card__text { color: #b4bcc8; }
 .card__art { min-height: 28px; }
-/* Small table cards: drop the rules text so the art stays visible (tap a card to read it). */
-@container (max-height: 190px) { .card--table .card__bottom { display: none; } }
+/* Table cards: drop the rules text unless there's real room for it (tap a card to read it). */
+@container (max-height: 440px) { .card--table .card__bottom { display: none; } }
 
-/* History cards share the strip's height, so they scale with whatever room the history gets. */
-.card--mini { width: 100%; flex: 1 1 0; min-height: 0; border-radius: 8px; border-width: 1.5px; box-shadow: none; }
-.card--mini .card__badge { top: 3px; left: 3px; min-width: 20px; height: 20px; font-size: 12px; padding: 0 4px; }
-.card--mini .card__title {
-  display: block; flex: none; padding: 3px 5px 4px; font-family: var(--sans); font-weight: 500; font-size: 11px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+/* History cards: art only, a little smaller than the cards in play. */
+.card--mini {
+  width: calc(var(--hist-fit) * 0.735); height: var(--hist-fit);
+  border-radius: 10px; border-width: 1.5px; box-shadow: none;
 }
 .card--mini.card--dev { background: var(--dev-bg); border-color: var(--dev-line); }
 .card--mini.card--mgr { background: var(--mgr-bg); border-color: #3a2a1e; }
@@ -268,32 +261,25 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 
 /* ---------- History ---------- */
 
-.history {
-  flex: 0 1 var(--hist-h); min-height: 112px; margin: var(--gap-y) 12px 0; padding: 10px 0 10px 12px;
-  background: var(--table); border: 1px solid var(--line-2); border-radius: 16px;
-  display: flex; flex-direction: column; gap: 6px;
-}
-.history__head {
-  display: flex; justify-content: space-between; padding-right: 12px;
-  font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; color: var(--muted);
-}
+/* Fills the table to the left of the slots; the newest round sits right beside them. */
+.history { flex: 1; min-width: 0; align-self: stretch; display: flex; }
 .history__strip {
-  flex: 1; min-height: 0; display: flex; gap: 8px; overflow-x: auto; padding: 0 12px 2px 0;
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; overflow-x: auto;
   scrollbar-width: none;
   /* Swipe sideways on touch; drag with the mouse (see useDragScroll). */
   touch-action: pan-x; overscroll-behavior-x: contain; cursor: grab;
+  /* Older rounds fade out at the left edge, a hint that the strip scrolls. */
+  mask-image: linear-gradient(to right, transparent, #000 16px);
 }
+/* Few rounds: keep them next to the slots rather than at the far left. */
+.history__strip > :first-child { margin-left: auto; }
 .history__strip.is-dragging { cursor: grabbing; }
 .history__strip.is-dragging .card { pointer-events: none; }
 .history__strip::-webkit-scrollbar { display: none; }
-.round { flex: none; height: 100%; width: var(--round-w); display: flex; flex-direction: column; gap: 4px; }
-.round__label { font-family: var(--mono); font-size: 11px; color: var(--muted); }
-.round__label--dev { color: var(--dev); }
-.round__label--mgr { color: var(--mgr); }
-.history__empty {
-  flex: 1; margin-right: 12px; padding: 12px; border-radius: 10px; border: 1.5px dashed var(--line);
-  display: flex; align-items: center; justify-content: center; text-align: center;
-  font-size: 12px; line-height: 1.4; color: var(--muted);
+/* Two cards, spaced so each lines up with the middle of its slot. */
+.round {
+  flex: none; display: flex; flex-direction: column;
+  gap: calc(var(--row-gap) + var(--slot-fit) - var(--hist-fit));
 }
 
 /* ---------- Hand ---------- */

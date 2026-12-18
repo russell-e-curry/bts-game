@@ -20,7 +20,7 @@ interface CardProps extends ButtonHTMLAttributes<HTMLButtonElement> {
  *   top     title
  *   middle  card art (cropped to fit), with the power badge on it
  *   bottom  rules text
- * Mini cards (history strip) show the art and power with the title underneath.
+ * Mini cards (history strip) show the art only; tap one to see its title and power.
  */
 export function Card({ card, side, variant, power, lifted, winner, live, label, className, ...rest }: CardProps) {
   const def = cardDef(card)
@@ -41,10 +41,8 @@ export function Card({ card, side, variant, power, lifted, winner, live, label, 
       <button type="button" className={classes} aria-label={ariaLabel} {...rest}>
         <span className="card__art">
           <img src={def.image} alt="" draggable={false} decoding="async" />
-          <span className="card__badge">{power}</span>
           {live && <span className="card__live" aria-hidden="true" />}
         </span>
-        <span className="card__title">{def.title}</span>
       </button>
     )
   }

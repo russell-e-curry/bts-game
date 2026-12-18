@@ -6,7 +6,7 @@ import { historyKey, type BindPeek, type PeekKey } from '../lib/peek'
 import { Card } from './Card'
 
 interface HistoryProps {
-  /** Newest first, as the engine stores it. Shown oldest → newest, left to right. */
+  /** Newest first, as the engine stores it. Shown oldest → newest, left to right, ending beside the table slots. */
   history: RoundRecord[]
   effects: ActiveEffect[]
   bindPeek: BindPeek
@@ -22,8 +22,6 @@ const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: r
 export function History({ history, effects, bindPeek, peekKey, onDragStart, pendingRound }: HistoryProps) {
   const rounds = useMemo(() => [...history].reverse(), [history])
   const { ref, isDragging, handlers } = useDragScroll<HTMLOListElement>(onDragStart)
-  const wins = history.filter((r) => r.winner === 'dev').length
-  const losses = history.filter((r) => r.winner === 'mgr').length
 
   // Keep the newest round in view: scroll to the right end whenever a round is added
   // (and back to the start when a new game clears the history).
@@ -58,27 +56,17 @@ export function History({ history, effects, bindPeek, peekKey, onDragStart, pend
     )
   }
 
+  // No labels or headings: the cards line up with Gary's and your slots, and tapping one shows its round and power.
   return (
     <section className="history" aria-label="Play history">
-      <div className="history__head">
-        <span>HISTORY · OLDEST → NEWEST</span>
-        <span>{history.length > 0 ? `${wins}W · ${losses}L` : ''}</span>
-      </div>
-      {history.length === 0 ? (
-        <div className="history__empty">Played cards land here round by round: Gary’s on top, yours below. Tap one to see it in full.</div>
-      ) : (
-        <ol ref={ref} className="history__strip" {...handlers}>
-          {rounds.map((r) => (
-            <li key={r.round} className="round" style={r.round === pendingRound ? { visibility: 'hidden' } : undefined}>
-              <span className={`round__label round__label--${r.winner ?? 'tie'}`}>
-                R{r.round} · {r.winner === 'dev' ? 'won' : r.winner === 'mgr' ? 'lost' : 'tie'}
-              </span>
-              {mini(r, 'mgr')}
-              {mini(r, 'dev')}
-            </li>
-          ))}
-        </ol>
-      )}
+      <ol ref={ref} className="history__strip" {...handlers}>
+        {rounds.map((r) => (
+          <li key={r.round} className="round" style={r.round === pendingRound ? { visibility: 'hidden' } : undefined}>
+            {mini(r, 'mgr')}
+            {mini(r, 'dev')}
+          </li>
+        ))}
+      </ol>
     </section>
   )
 }

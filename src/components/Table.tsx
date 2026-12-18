@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { effectivePower, whoseTurn } from '../game/engine'
 import type { GameState, Side } from '../game/types'
 import { tableKey, type BindPeek, type PeekKey } from '../lib/peek'
@@ -9,21 +10,19 @@ interface TableProps {
   peekKey: PeekKey | null
   /** Your card glows once both cards are down (see useRoundOutro). */
   glow: boolean
+  /** The history strip, shown to the left of the two slots. */
+  children?: ReactNode
 }
 
-export function Table({ state, bindPeek, peekKey, glow }: TableProps) {
+export function Table({ state, bindPeek, peekKey, glow, children }: TableProps) {
   const turn = whoseTurn(state)
   const result = state.lastRound
-  let hint = ''
-  if (turn === 'dev') hint = state.phase === 'lead' ? 'Your lead. Hover or tap a card, then play it.' : 'Your turn to respond. Beat Gary’s card.'
-  else if (turn === 'mgr') hint = state.phase === 'lead' ? 'Gary leads this round. He’s thinking…' : 'Gary is thinking…'
 
   const slot = (side: Side) => {
     const card = state.table[side]
     const power = card ? (result ? result[`${side}Power`] : effectivePower(state, side, card)) : 0
     return (
       <div className="slot">
-        <span className={`slot__label slot__label--${side}`}>{side === 'dev' ? 'YOU' : 'GARY'}</span>
         {card ? (
           <Card
             key={card.uid}
@@ -47,18 +46,16 @@ export function Table({ state, bindPeek, peekKey, glow }: TableProps) {
     )
   }
 
+  // Gary's slot sits above yours, in line with the history rows beside it.
   return (
     <main className="table" aria-label="Table">
+      {children}
       <div className="duel">
         {slot('mgr')}
-        <span className="vs">VS</span>
         {slot('dev')}
       </div>
-      <div className="result">
-        <span>{hint}</span>
-        {/* The round's outcome isn't shown as text any more; screen readers still hear it. */}
-        <span className="sr-only" aria-live="polite">{result ? result.summary : ''}</span>
-      </div>
+      {/* The round's outcome isn't shown as text; screen readers still hear it. */}
+      <span className="sr-only" aria-live="polite">{result ? result.summary : ''}</span>
     </main>
   )
 }
