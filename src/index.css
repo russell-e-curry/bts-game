@@ -152,17 +152,22 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 /*
  * Sizes come from the table's own height and width (container units, so they're set on
  * the table's children, not the table itself):
- *   --slot-fit  a table card's height: half the table, but never so wide that history has no room
+ *   --slot-w    a card's width: never so wide that the history has no room
+ *   --slot-fit  a card's height: up to half the table, a bit taller than a standard card shape
+ *               when there's height to spare
  *   --row-gap   the gap between the two slots
  */
 .table > * {
   --row-gap: 8px;
-  --slot-fit: clamp(84px, min(calc((100cqh - var(--row-gap)) / 2), 50cqw), 210px);
+  --slot-w: clamp(62px, min(calc((100cqh - var(--row-gap)) / 2 * 0.735), 37cqw), 154px);
+  --slot-fit: clamp(84px, min(calc((100cqh - var(--row-gap)) / 2), calc(var(--slot-w) / 0.62)), 250px);
 }
 .duel { flex: none; display: flex; flex-direction: column; gap: var(--row-gap); }
+/* A dotted line between the history and the cards in play. */
+.history + .duel { padding-left: 10px; border-left: 2px dotted #3a4250; }
 .slot { display: flex; }
 .slot__empty {
-  width: calc(var(--slot-fit) * 0.735); height: var(--slot-fit); border-radius: 12px; border: 2px dashed;
+  width: var(--slot-w); height: var(--slot-fit); border-radius: 12px; border: 2px dashed;
   display: flex; align-items: center; justify-content: center; text-align: center; padding: 10px;
   font-size: 12px; color: var(--muted);
 }
@@ -227,7 +232,7 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .card--hand.is-lifted { transform: translateY(-14px); border-color: var(--dev); }
 @media (hover: hover) { .card--hand:hover { transform: translateY(-14px); border-color: var(--dev); } }
 
-.card--table { width: calc(var(--slot-fit) * 0.735); height: var(--slot-fit); }
+.card--table { width: var(--slot-w); height: var(--slot-fit); }
 .card--table.card--dev { background: var(--dev-bg); border-color: var(--dev); }
 .card--table.card--mgr { background: var(--mgr-bg); border-color: var(--mgr); }
 .card--table .card__text, .card--mini .card__text { color: #b4bcc8; }
@@ -235,12 +240,10 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 /* Table cards: drop the rules text unless there's real room for it (tap a card to read it). */
 @container (max-height: 440px) { :is(.card--table, .card--mini) .card__bottom { display: none; } }
 
-/* History cards: the same face and size as the table cards; only the winner gets a bright border. */
-.card--mini { width: calc(var(--slot-fit) * 0.735); height: var(--slot-fit); box-shadow: none; }
-.card--mini.card--dev { background: var(--dev-bg); border-color: var(--dev-line); }
-.card--mini.card--mgr { background: var(--mgr-bg); border-color: #3a2a1e; }
-.card--mini.card--dev.is-winner, .card--mini.card--dev.is-lifted { border-color: var(--dev); }
-.card--mini.card--mgr.is-winner, .card--mini.card--mgr.is-lifted { border-color: var(--mgr); }
+/* History cards: the same face and size as the table cards, with a plain border (colored borders are for the cards in play). */
+.card--mini { width: var(--slot-w); height: var(--slot-fit); box-shadow: none; }
+.card--mini.card--dev { background: var(--dev-bg); }
+.card--mini.card--mgr { background: var(--mgr-bg); }
 
 @keyframes drop { from { transform: translateY(-14px) scale(1.06); opacity: 0.4; } }
 .landed { animation: drop 0.25s ease-out; }
