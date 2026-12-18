@@ -22,7 +22,7 @@ function Delta({ round, value, text, good }: { round: number; value: number; tex
   )
 }
 
-/** Bottom of the screen: backlog, tech debt and sprint days, plus active effects. */
+/** Under the manager's row, above the table: backlog, tech debt and sprint days, plus active effects. */
 export function SprintBar({ sprint, day, lastRound, effects }: SprintBarProps) {
   const { backlog, debt, daysLeft } = sprint
   const done = Math.round((1 - backlog / START_BACKLOG) * 100)

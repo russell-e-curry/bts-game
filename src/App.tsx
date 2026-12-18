@@ -65,6 +65,7 @@ export default function App() {
         {/* Title kept for screen readers and the browser tab; the screen goes straight to the game. */}
         <h1 className="sr-only">Beat the Sprint</h1>
         <ManagerRow hand={state.players.mgr.hand} deckCount={state.players.mgr.drawPile.length} onMenu={() => setMenuOpen(true)} />
+        <SprintBar sprint={state.sprint} day={state.round} lastRound={state.lastRound} effects={state.effects} />
         <Table state={state} bindPeek={bind} peekKey={peekKey} glow={outro?.stage === 'glow'}>
           <History history={state.history} effects={state.effects} bindPeek={bind} peekKey={peekKey} onDragStart={close} pendingRound={pendingRound} />
         </Table>
@@ -74,7 +75,6 @@ export default function App() {
       </div>
 
       <Hand state={state} bindPeek={bind} peekKey={peekKey} />
-      <SprintBar sprint={state.sprint} day={state.round} lastRound={state.lastRound} effects={state.effects} />
 
       {peek?.pinned && preview}
       {menuOpen && (
