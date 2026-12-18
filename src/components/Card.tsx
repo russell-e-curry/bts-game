@@ -20,7 +20,7 @@ interface CardProps extends ButtonHTMLAttributes<HTMLButtonElement> {
  *   top     title
  *   middle  card art (cropped to fit), with the power badge on it
  *   bottom  rules text
- * Mini cards (history strip) show the art only; tap one to see its title and power.
+ * History cards (variant "mini") use the same face and size as table cards.
  */
 export function Card({ card, side, variant, power, lifted, winner, live, label, className, ...rest }: CardProps) {
   const def = cardDef(card)
@@ -36,17 +36,6 @@ export function Card({ card, side, variant, power, lifted, winner, live, label, 
 
   const ariaLabel = label ?? `${side === 'dev' ? 'Your' : 'Gary’s'} card: ${def.title}, power ${power}. ${def.text}`
 
-  if (variant === 'mini') {
-    return (
-      <button type="button" className={classes} aria-label={ariaLabel} {...rest}>
-        <span className="card__art">
-          <img src={def.image} alt="" draggable={false} decoding="async" />
-          {live && <span className="card__live" aria-hidden="true" />}
-        </span>
-      </button>
-    )
-  }
-
   return (
     <button type="button" className={classes} aria-label={ariaLabel} {...rest}>
       <span className="card__top">
@@ -56,6 +45,7 @@ export function Card({ card, side, variant, power, lifted, winner, live, label, 
         <img src={def.image} alt="" draggable={false} decoding="async" />
         <span className="card__badge">{power}</span>
         {bonus !== 0 && <span className="card__bonus">{bonus > 0 ? `+${bonus}` : bonus}</span>}
+        {live && <span className="card__live" aria-hidden="true" />}
       </span>
       <span className="card__bottom">
         <span className="card__text">{def.text}</span>
