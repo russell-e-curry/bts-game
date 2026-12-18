@@ -31,22 +31,21 @@ export function Table({ state, bindPeek, peekKey, glow, children }: TableProps) 
             variant="table"
             power={power}
             lifted={peekKey === tableKey(side)}
-            className={side === 'dev' && glow ? 'landed is-glowing' : 'landed'}
+            // Your card drops in; the manager's flips over from his hand (see useManagerFlip).
+            className={side === 'mgr' ? undefined : glow ? 'landed is-glowing' : 'landed'}
             data-table-card={side}
             {...bindPeek(tableKey(side))}
           />
         ) : (
           <div className={`slot__empty slot__empty--${side} ${turn === side ? 'is-waiting' : ''}`}>
-            {side === 'dev'
-              ? turn === 'dev' ? 'Your move' : 'Waiting for you'
-              : turn === 'mgr' ? 'Gary is choosing…' : 'Waiting for Gary'}
+            {side === 'dev' ? (turn === 'dev' ? 'Your move' : 'Your card') : 'Manager’s Card'}
           </div>
         )}
       </div>
     )
   }
 
-  // Gary's slot sits above yours, in line with the history rows beside it.
+  // The manager's slot sits above yours, in line with the history rows beside it.
   return (
     <main className="table" aria-label="Table">
       {children}

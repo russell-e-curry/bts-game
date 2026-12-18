@@ -1,11 +1,17 @@
-import { CARDS, DECKS, HP_LABEL } from './cards'
+import { CARDS, DECKS } from './cards'
 import { rand } from './rng'
 import { chooseManagerCard } from './ai'
-import type { Ability, AbilityKind, Action, CardDef, CardInstance, GameState, RoundRecord, Side } from './types'
+import type { Ability, AbilityKind, Action, CardDef, CardInstance, GameState, Impact, RoundRecord, Side } from './types'
 
-export const MAX_HP = 20
 export const HAND_SIZE = 5
-export const MIN_DAMAGE = 2
+/** Story points in the backlog at the start of the sprint. */
+export const START_BACKLOG = 30
+/** Days in the sprint. Each round is one day. */
+export const SPRINT_DAYS = 10
+/** Production goes down when tech debt reaches this. */
+export const MAX_DEBT = 100
+/** Your cards lose 1 power for every this-much tech debt. */
+export const DEBT_PER_PENALTY = 25
 
 export const other = (side: Side): Side => (side === 'dev' ? 'mgr' : 'dev')
 
@@ -31,15 +37,30 @@ export function effectBonus(s: GameState, side: Side): number {
   return s.effects.filter((e) => e.owner === side).reduce((n, e) => n + e.powerBonus, 0)
 }
 
+/** Power your cards lose to tech debt: 1 for every 25%. The manager doesn't care. */
+export function debtPenalty(s: GameState, side: Side): number {
+  return side === 'dev' ? Math.floor(s.sprint.debt / DEBT_PER_PENALTY) : 0
+}
+
 /**
  * Power the card has if `side` plays it in the current round.
- * Includes the play-second bonus and active lingering effects.
+ * Includes the play-second bonus, active lingering effects and the tech-debt penalty.
  */
 export function effectivePower(s: GameState, side: Side, card: CardInstance): number {
   const def = cardDef(card)
   const second = side !== s.leader
   const bonus = second ? (ability(def, 'bonusIfSecond')?.amount ?? 0) : 0
-  return def.power + bonus + effectBonus(s, side)
+  return Math.max(0, def.power + bonus + effectBonus(s, side) - debtPenalty(s, side))
+}
+
+/**
+ * The part of a card's impact that lands, given how much of it counts (1 = won, 0.5 = lost or tied).
+ * Halves round toward zero. Debt a card adds always lands in full: shortcuts cost you either way.
+ */
+export function scaleImpact(impact: Impact, factor: number): Required<Impact> {
+  const part = (n = 0) => Math.trunc(n * factor) || 0
+  const debt = impact.debt ?? 0
+  return { backlog: part(impact.backlog), debt: debt > 0 ? debt : part(debt), days: part(impact.days) }
 }
 
 // ---------------------------------------------------------------------------
@@ -71,22 +92,30 @@ function drawUpTo(d: GameState, side: Side, size: number): void {
   }
 }
 
+function addImpact(total: Required<Impact>, impact: Required<Impact>): void {
+  total.backlog += impact.backlog
+  total.debt += impact.debt
+  total.days += impact.days
+}
+
+/** Applies a round's combined change, so the order the cards resolve in doesn't matter. */
+function applyImpact(d: GameState, impact: Required<Impact>): void {
+  const sp = d.sprint
+  sp.backlog = Math.max(0, sp.backlog + impact.backlog)
+  sp.debt = Math.min(MAX_DEBT, Math.max(0, sp.debt + impact.debt))
+  sp.daysLeft = Math.max(0, sp.daysLeft + impact.days)
+}
+
+/** Ends the game if the sprint is over. Production going down beats shipping on the same day. */
 function checkGameOver(d: GameState): boolean {
-  const dev = d.players.dev.hp
-  const mgr = d.players.mgr.hp
-  if (dev > 0 && mgr > 0) return false
+  const sp = d.sprint
+  if (sp.debt >= MAX_DEBT) d.ending = 'outage'
+  else if (sp.backlog <= 0) d.ending = 'shipped'
+  else if (sp.daysLeft <= 0) d.ending = 'deadline'
+  else return false
   d.phase = 'over'
-  // Both at zero on the same round? Management wins ties. HR has spoken.
-  d.winner = mgr <= 0 && dev > 0 ? 'dev' : 'mgr'
+  d.winner = d.ending === 'shipped' ? 'dev' : 'mgr'
   return true
-}
-
-function hurt(d: GameState, side: Side, amount: number): void {
-  d.players[side].hp = Math.max(0, d.players[side].hp - amount)
-}
-
-function heal(d: GameState, side: Side, amount: number): void {
-  d.players[side].hp = Math.min(MAX_HP, d.players[side].hp + amount)
 }
 
 // ---------------------------------------------------------------------------
@@ -99,14 +128,16 @@ export function createGame(seed: number): GameState {
     leader: 'dev',
     phase: 'lead',
     players: {
-      dev: { hp: MAX_HP, hand: [], drawPile: [], discard: [] },
-      mgr: { hp: MAX_HP, hand: [], drawPile: [], discard: [] },
+      dev: { hand: [], drawPile: [], discard: [] },
+      mgr: { hand: [], drawPile: [], discard: [] },
     },
+    sprint: { backlog: START_BACKLOG, debt: 0, daysLeft: SPRINT_DAYS },
     table: { dev: null, mgr: null },
     effects: [],
     history: [],
     lastRound: null,
     winner: null,
+    ending: null,
   }
   for (const side of ['dev', 'mgr'] as const) {
     const pile: CardInstance[] = []
@@ -130,9 +161,6 @@ function playCard(state: GameState, side: Side, uid: number): GameState {
   d.table[side] = card
   const def = cardDef(card)
 
-  const self = ability(def, 'selfDamageOnPlay')
-  if (self) hurt(d, side, self.amount)
-
   const linger = ability(def, 'lingering')
   if (linger) {
     d.effects.push({
@@ -143,11 +171,10 @@ function playCard(state: GameState, side: Side, uid: number): GameState {
       description: linger.effect.description,
       roundsLeft: linger.effect.rounds,
       powerBonus: linger.effect.powerBonus ?? 0,
-      drainOpponent: linger.effect.drainOpponent ?? 0,
+      perRound: linger.effect.perRound ?? {},
     })
   }
 
-  if (checkGameOver(d)) return d
   if (d.phase === 'lead') {
     d.phase = 'respond'
     return d
@@ -172,38 +199,31 @@ function resolveRound(d: GameState): void {
     else if (mgrTies && !devTies) winner = 'mgr'
   }
 
-  const damage: Record<Side, number> = { dev: 0, mgr: 0 }
-  const parts: string[] = []
-
+  // The winner's card lands in full (half if the loser shields); the loser's lands at half.
+  const factor: Record<Side, number> = { dev: 0.5, mgr: 0.5 }
   if (winner) {
-    const loser = other(winner)
-    const loserDef = loser === 'dev' ? devDef : mgrDef
-    const winnerDef = winner === 'dev' ? devDef : mgrDef
-    const hit = ability(loserDef, 'shieldOnLoss') ? 0 : Math.max(MIN_DAMAGE, Math.abs(devPower - mgrPower))
-    hurt(d, loser, hit)
-    damage[loser] += hit
-    if (winner === 'dev') parts.push(hit ? `You win. Gary −${hit} patience.` : 'You win, but Gary circled back. No damage.')
-    else parts.push(hit ? `Gary wins. You −${hit} sanity.` : 'Gary wins, but it works on your machine.')
-    const healOnWin = ability(winnerDef, 'healOnWin')
-    if (healOnWin) {
-      heal(d, winner, healOnWin.amount)
-      parts.push(`${winner === 'dev' ? 'You' : 'Gary'} +${healOnWin.amount} ${HP_LABEL[winner]}.`)
-    }
-  } else {
-    parts.push('Stalemate. Everyone schedules a follow-up.')
+    const loserDef = winner === 'dev' ? mgrDef : devDef
+    factor[winner] = ability(loserDef, 'shieldOnLoss') ? 0.5 : 1
   }
+  const delta: Required<Impact> = { backlog: 0, debt: 0, days: 0 }
+  addImpact(delta, scaleImpact(devDef.impact, factor.dev))
+  addImpact(delta, scaleImpact(mgrDef.impact, factor.mgr))
 
   // Lingering effects tick at the end of the round.
   for (const e of d.effects) {
-    if (e.drainOpponent > 0) {
-      const target = other(e.owner)
-      hurt(d, target, e.drainOpponent)
-      damage[target] += e.drainOpponent
-      parts.push(`${e.name}: ${target === 'dev' ? 'you' : 'Gary'} −${e.drainOpponent}.`)
-    }
+    addImpact(delta, scaleImpact(e.perRound, 1))
     e.roundsLeft -= 1
   }
   d.effects = d.effects.filter((e) => e.roundsLeft > 0)
+  applyImpact(d, delta)
+
+  // The day is over.
+  d.sprint.daysLeft = Math.max(0, d.sprint.daysLeft - 1)
+
+  const sp = d.sprint
+  const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`)
+  const parts = [winner === 'dev' ? 'You win the round.' : winner === 'mgr' ? 'The manager wins the round.' : 'Tie: both cards land at half.']
+  parts.push(`Backlog ${sp.backlog} points (${signed(delta.backlog)}), tech debt ${sp.debt}% (${signed(delta.debt)}), ${sp.daysLeft} ${sp.daysLeft === 1 ? 'day' : 'days'} left.`)
 
   const record: RoundRecord = {
     round: d.round,
@@ -213,8 +233,7 @@ function resolveRound(d: GameState): void {
     devPower,
     mgrPower,
     winner,
-    devDamage: damage.dev,
-    mgrDamage: damage.mgr,
+    delta,
     summary: parts.join(' '),
   }
   d.history.unshift(record)

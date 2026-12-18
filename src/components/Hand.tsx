@@ -13,6 +13,7 @@ export function Hand({ state, bindPeek, peekKey }: HandProps) {
   const hand = state.players.dev.hand
   return (
     <div className={`hand ${hand.length <= 4 ? 'hand--loose' : ''}`} aria-label="Your hand">
+      <span className="hand__deck">{state.players.dev.drawPile.length} in deck</span>
       {hand.map((card, i) => {
         const key = handKey(card.uid)
         const lifted = peekKey === key

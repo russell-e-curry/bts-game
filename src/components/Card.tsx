@@ -34,7 +34,7 @@ export function Card({ card, side, variant, power, lifted, winner, live, label, 
     className,
   ].filter(Boolean).join(' ')
 
-  const ariaLabel = label ?? `${side === 'dev' ? 'Your' : 'Gary’s'} card: ${def.title}, power ${power}. ${def.text}`
+  const ariaLabel = label ?? `${side === 'dev' ? 'Your' : 'The manager’s'} card: ${def.title}, power ${power}. ${def.text}`
 
   return (
     <button type="button" className={classes} aria-label={ariaLabel} {...rest}>

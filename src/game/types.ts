@@ -1,5 +1,25 @@
 export type Side = 'dev' | 'mgr'
 
+/**
+ * A change to the sprint. Signed: backlog −8 burns 8 points, debt +10 adds 10% tech debt,
+ * days −1 takes a day off the sprint.
+ */
+export interface Impact {
+  backlog?: number
+  debt?: number
+  days?: number
+}
+
+/** The shared sprint both players fight over. */
+export interface Sprint {
+  /** Story points left. You win when this reaches 0. */
+  backlog: number
+  /** Tech debt, 0–100%. Production goes down at 100%. */
+  debt: number
+  /** Days left in the sprint. Each round is a day; at 0 the deadline is missed. */
+  daysLeft: number
+}
+
 /** A lasting effect a card leaves behind for a number of rounds. */
 export interface EffectTemplate {
   name: string
@@ -7,8 +27,8 @@ export interface EffectTemplate {
   rounds: number
   /** Added to the owner's card power while active. */
   powerBonus?: number
-  /** Damage dealt to the owner's opponent at the end of each round while active. */
-  drainOpponent?: number
+  /** Applied to the sprint at the end of each round while active. */
+  perRound?: Impact
   /** Short description shown on chips and previews. */
   description: string
 }
@@ -16,9 +36,8 @@ export interface EffectTemplate {
 export type Ability =
   | { kind: 'bonusIfSecond'; amount: number }
   | { kind: 'winsTies' }
+  /** If this card loses, the winning card only has half its effect. */
   | { kind: 'shieldOnLoss' }
-  | { kind: 'healOnWin'; amount: number }
-  | { kind: 'selfDamageOnPlay'; amount: number }
   | { kind: 'lingering'; effect: EffectTemplate }
 
 export type AbilityKind = Ability['kind']
@@ -31,6 +50,8 @@ export interface CardDef {
   /** Rules text, written from the player's point of view. */
   text: string
   flavor: string
+  /** What the card does to the sprint: in full if it wins the round, half if it loses or ties. Debt it adds always lands in full. */
+  impact: Impact
   /** URL of the card art (public/cards/...). Landscape images work best; they're cropped to fit. */
   image: string
   abilities: Ability[]
@@ -52,11 +73,10 @@ export interface ActiveEffect {
   description: string
   roundsLeft: number
   powerBonus: number
-  drainOpponent: number
+  perRound: Impact
 }
 
 export interface PlayerState {
-  hp: number
   hand: CardInstance[]
   drawPile: CardInstance[]
   discard: CardInstance[]
@@ -72,9 +92,8 @@ export interface RoundRecord {
   devPower: number
   mgrPower: number
   winner: Side | null
-  /** Total damage each side took this round, lingering drains included. */
-  devDamage: number
-  mgrDamage: number
+  /** Net change to the sprint this round, lingering effects included. */
+  delta: Required<Impact>
   summary: string
 }
 
@@ -85,12 +104,15 @@ export interface GameState {
   leader: Side
   phase: Phase
   players: Record<Side, PlayerState>
+  sprint: Sprint
   table: Record<Side, CardInstance | null>
   effects: ActiveEffect[]
   /** Newest first. */
   history: RoundRecord[]
   lastRound: RoundRecord | null
   winner: Side | null
+  /** Why the game ended: you shipped, production went down, or the deadline passed. */
+  ending: 'shipped' | 'outage' | 'deadline' | null
 }
 
 export type Action =

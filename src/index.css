@@ -74,7 +74,6 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
   display: flex; align-items: center; gap: 8px;
   padding: calc(var(--gap-y) + env(safe-area-inset-top)) 12px 0;
 }
-.topbar .pbar { flex: 1; min-width: 0; margin: 0; }
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
@@ -84,14 +83,8 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
   border: 1px solid var(--line); display: flex; align-items: center; justify-content: center;
 }
 
-/* ---------- Player bars ---------- */
+/* ---------- Manager's row (top) ---------- */
 
-.pbar {
-  flex: none; margin: 0 12px; padding: calc(var(--gap-y) - 2px) 12px; background: var(--surface);
-  border: 1px solid var(--line); border-radius: 14px; display: flex; flex-direction: column; gap: 6px;
-}
-.pbar--dev { margin-bottom: 12px; }
-.pbar__row { display: flex; align-items: center; gap: 12px; }
 /* Draw pile: three card backs offset like a stack (same idea as sts-game's Deck). */
 /* Wide enough for the stack plus the count beside it, so the count never covers the logo. */
 .deck { position: relative; flex: none; width: 60px; height: 50px; margin-right: -4px; }
@@ -105,31 +98,62 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .deck__count {
   position: absolute; right: 0; bottom: 0; min-width: 18px; height: 18px; padding: 0 4px;
   border-radius: 9px; display: flex; align-items: center; justify-content: center;
-  background: var(--bg); border: 1.5px solid; font-family: var(--mono); font-size: 10px; font-weight: 700;
+  background: var(--bg); border: 1.5px solid var(--mgr); color: var(--mgr);
+  font-family: var(--mono); font-size: 10px; font-weight: 700;
 }
-.pbar--mgr .deck__count { color: var(--mgr); border-color: var(--mgr); }
-.pbar--dev .deck__count { color: var(--dev); border-color: var(--dev); }
-.pbar__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; container-type: inline-size; }
-.pbar__name { white-space: nowrap; }
-/* Tight bar (small phones, Gary's bar with his hand beside it): drop the "· Patience" label. */
-@container (max-width: 150px) { .pbar__label { display: none; } }
-.pbar__head { display: flex; align-items: baseline; justify-content: space-between; }
-.pbar__name { font-size: 14px; font-weight: 700; }
-.pbar__label { font-weight: 400; font-size: 12px; color: var(--muted); }
-.pbar__hp { font-family: var(--mono); font-size: 12px; }
-.pbar--mgr .pbar__hp { color: var(--mgr); }
-.pbar--dev .pbar__hp { color: var(--dev); }
-.meter { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
-.meter__fill { height: 100%; border-radius: 4px; transition: width 0.3s ease; }
-.pbar--mgr .meter__fill { background: var(--mgr); }
-.pbar--dev .meter__fill { background: var(--dev); }
 
-.backs { display: flex; flex: none; padding-left: 4px; }
-.back {
-  display: block; width: 24px; height: 36px; border-radius: 3px; object-fit: cover;
+/* His hand: face-down cards spread out side by side, so each can be seen leaving when he plays. */
+.mhand { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; padding-left: 6px; }
+.mhand__card {
+  display: block; flex: none; width: 34px; height: 48px; border-radius: 4px; object-fit: cover;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
 }
-.back + .back { margin-left: -13px; }
+
+/* The copy of his card that flips from his hand into his slot (see useManagerFlip). */
+.flip { position: fixed; z-index: 50; pointer-events: none; transform-origin: top left; perspective: 900px; }
+.flip__inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
+.flip__face { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.flip__back { border-radius: 12px; object-fit: cover; transform: rotateY(180deg); box-shadow: 0 8px 18px rgba(0, 0, 0, 0.5); }
+
+/* ---------- Sprint bar (bottom) ---------- */
+
+.sprint {
+  flex: none; margin: 0 12px 12px; padding: 10px 12px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 14px; display: flex; flex-direction: column; gap: 8px;
+}
+.sprint__cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.stat { position: relative; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.stat__label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.stat__value { font-family: var(--mono); font-size: 18px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+.stat__value small { font-size: 11px; font-weight: 400; color: var(--muted); }
+.stat__sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat__bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.stat__fill { height: 100%; border-radius: 3px; transition: width 0.4s ease, background-color 0.4s; }
+.stat__fill--backlog { background: var(--dev); }
+.stat__fill--debt { background: #a3aab6; }
+/* Debt gets louder as it gets dangerous: amber from 50%, red from 75%. */
+.stat.is-warn .stat__value--debt, .stat.is-warn .stat__sub--debt { color: #fbbf24; }
+.stat.is-warn .stat__fill--debt { background: #fbbf24; }
+.stat.is-danger .stat__value--debt, .stat.is-danger .stat__sub--debt { color: #f87171; }
+.stat.is-danger .stat__fill--debt { background: #f87171; }
+.pips { display: flex; gap: 3px; height: 6px; }
+.pip { flex: 1; border-radius: 2px; background: var(--line); }
+.pip.is-left { background: var(--text); }
+
+/* A round's change floats up out of its column and fades. */
+@keyframes delta-rise {
+  0% { opacity: 0; transform: translateY(6px); }
+  15% { opacity: 1; transform: translateY(0); }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-22px); }
+}
+.delta {
+  position: absolute; right: 0; top: 10px; padding: 1px 6px; border-radius: 6px;
+  font-family: var(--mono); font-size: 13px; font-weight: 700; background: var(--bg);
+  pointer-events: none; animation: delta-rise 1.8s ease-out forwards;
+}
+.delta--good { color: #4ade80; }
+.delta--bad { color: #f87171; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { font-family: var(--mono); font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid; }
@@ -138,7 +162,7 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 
 /* ---------- Table ---------- */
 /*
- * One band: the history strip on the left, then Gary's slot above yours.
+ * One band: the history strip on the left, then the manager's slot above yours.
  * Each history column holds that round's two cards, lined up with the two slots.
  */
 
@@ -280,9 +304,15 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 /* ---------- Hand ---------- */
 
 .hand {
+  position: relative;
   flex: none; height: var(--hand-area); display: flex; justify-content: center; align-items: flex-end;
   padding: 0 12px 10px;
   container-type: size;
+}
+/* Cards left in your draw pile, tucked into the corner above your hand. */
+.hand__deck {
+  position: absolute; top: 2px; left: 14px; font-family: var(--mono); font-size: 10px;
+  letter-spacing: 0.04em; color: var(--muted);
 }
 /* Short hand cards show title and art only (tap a card to read it). */
 @container (max-height: 150px) { .card--hand .card__bottom { display: none; } }
@@ -350,7 +380,8 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 /* ---------- Short phones (iPhone SE and friends) ---------- */
 
 @media (prefers-reduced-motion: reduce) {
-  .card--hand, .meter__fill { transition: none; }
+  .card--hand, .stat__fill { transition: none; }
+  .delta { animation-duration: 0.01s; animation-delay: 1.5s; opacity: 1; }
   .landed { animation: none; }
   .card.is-glowing { animation: none; box-shadow: 0 0 18px 4px rgba(56, 189, 248, 0.6); }
 }

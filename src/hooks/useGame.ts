@@ -2,13 +2,13 @@ import { useCallback, useEffect, useReducer } from 'react'
 import { createGame, reducer, whoseTurn } from '../game/engine'
 import { randomSeed } from '../game/rng'
 
-/** How long Gary "thinks" before playing, in ms. */
+/** How long the manager "thinks" before playing, in ms. */
 export const MANAGER_DELAY_MS = 900
 
 export function useGame() {
   const [state, dispatch] = useReducer(reducer, undefined, () => createGame(randomSeed()))
 
-  // Gary moves on his own whenever it's his turn.
+  // The manager moves on his own whenever it's his turn.
   useEffect(() => {
     if (whoseTurn(state) !== 'mgr') return
     const timer = setTimeout(() => dispatch({ type: 'managerMove' }), MANAGER_DELAY_MS)

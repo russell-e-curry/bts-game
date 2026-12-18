@@ -46,7 +46,7 @@ export function History({ history, effects, bindPeek, peekKey, onDragStart, pend
         live={live}
         lifted={peekKey === key}
         data-hist-card={`${r.round}:${side}`}
-        label={`Round ${r.round}, ${side === 'dev' ? 'you' : 'Gary'} played ${cardDef(card).title}, power ${r[`${side}Power`]}${live ? ', still active' : ''}`}
+        label={`Round ${r.round}, ${side === 'dev' ? 'you' : 'the manager'} played ${cardDef(card).title}, power ${r[`${side}Power`]}${live ? ', still active' : ''}`}
         {...peek}
         // While dragging the strip, cards passing under the pointer shouldn't pop up.
         onMouseEnter={() => {
@@ -56,7 +56,7 @@ export function History({ history, effects, bindPeek, peekKey, onDragStart, pend
     )
   }
 
-  // No labels or headings: the cards line up with Gary's and your slots, and tapping one shows its round and power.
+  // No labels or headings: the cards line up with the manager's slot and yours, and tapping one shows its round and power.
   return (
     <section className="history" aria-label="Play history">
       <ol ref={ref} className="history__strip" {...handlers}>

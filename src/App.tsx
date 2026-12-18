@@ -3,12 +3,13 @@ import { showAdBreak } from './ads'
 import { CardPreview } from './components/CardPreview'
 import { Hand } from './components/Hand'
 import { History } from './components/History'
-import { MenuIcon } from './components/icons'
+import { ManagerRow } from './components/ManagerRow'
 import { GameOver, Menu } from './components/Overlays'
-import { PlayerBar } from './components/PlayerBar'
+import { SprintBar } from './components/SprintBar'
 import { Table } from './components/Table'
 import { whoseTurn } from './game/engine'
 import { useGame } from './hooks/useGame'
+import { useManagerFlip } from './hooks/useManagerFlip'
 import { useRoundOutro } from './hooks/useRoundOutro'
 import { resolvePeek, usePeek } from './lib/peek'
 
@@ -34,6 +35,7 @@ export default function App() {
 
   // End of a round: your card glows, both cards fly into the history, then the next round starts.
   const outro = useRoundOutro(state, onNextRound)
+  useManagerFlip(state)
   const pendingRound = outro && outro.stage !== 'done' ? outro.round : undefined
   const showGameOver = state.phase === 'over' && (!state.lastRound || outro?.stage === 'done')
 
@@ -62,18 +64,7 @@ export default function App() {
       <div className="upper">
         {/* Title kept for screen readers and the browser tab; the screen goes straight to the game. */}
         <h1 className="sr-only">Beat the Sprint</h1>
-        <header className="topbar">
-          <PlayerBar
-            side="mgr"
-            hp={state.players.mgr.hp}
-            effects={state.effects.filter((e) => e.owner === 'mgr')}
-            deckCount={state.players.mgr.drawPile.length}
-            cardsInHand={state.players.mgr.hand.length}
-          />
-          <button type="button" className="icon-btn" aria-label="Menu" onClick={() => setMenuOpen(true)}>
-            <MenuIcon />
-          </button>
-        </header>
+        <ManagerRow hand={state.players.mgr.hand} deckCount={state.players.mgr.drawPile.length} onMenu={() => setMenuOpen(true)} />
         <Table state={state} bindPeek={bind} peekKey={peekKey} glow={outro?.stage === 'glow'}>
           <History history={state.history} effects={state.effects} bindPeek={bind} peekKey={peekKey} onDragStart={close} pendingRound={pendingRound} />
         </Table>
@@ -83,12 +74,7 @@ export default function App() {
       </div>
 
       <Hand state={state} bindPeek={bind} peekKey={peekKey} />
-      <PlayerBar
-        side="dev"
-        hp={state.players.dev.hp}
-        effects={state.effects.filter((e) => e.owner === 'dev')}
-        deckCount={state.players.dev.drawPile.length}
-      />
+      <SprintBar sprint={state.sprint} day={state.round} lastRound={state.lastRound} effects={state.effects} />
 
       {peek?.pinned && preview}
       {menuOpen && (

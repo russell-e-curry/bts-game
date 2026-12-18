@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HAND_SIZE, MAX_HP, createGame, effectivePower, reducer, whoseTurn } from './engine'
+import { HAND_SIZE, SPRINT_DAYS, START_BACKLOG, createGame, effectivePower, reducer, whoseTurn } from './engine'
 import { chooseManagerCard } from './ai'
 import type { GameState, Side } from './types'
 
@@ -23,7 +23,7 @@ describe('setup', () => {
     const s = createGame(1)
     expect(s.players.dev.hand).toHaveLength(HAND_SIZE)
     expect(s.players.mgr.hand).toHaveLength(HAND_SIZE)
-    expect(s.players.dev.hp).toBe(MAX_HP)
+    expect(s.sprint).toEqual({ backlog: START_BACKLOG, debt: 0, daysLeft: SPRINT_DAYS })
     expect(whoseTurn(s)).toBe('dev')
   })
 
@@ -52,12 +52,18 @@ describe('turn order', () => {
   })
 })
 
+/** Set the sprint to a known state. */
+const withSprint = (s: GameState, sprint: Partial<GameState['sprint']>): GameState => ({ ...s, sprint: { ...s.sprint, ...sprint } })
+
 describe('resolving a round', () => {
-  it('deals the power difference, with a minimum of 2', () => {
-    let s = rig(createGame(1), ['refactor'], ['synergy']) // 6 vs 5
+  it('lands the winner in full and the loser at half, and uses up a day', () => {
+    // Refactor (6: backlog −4, debt −20) beats Synergy (5: backlog +2, debt +10).
+    let s = withSprint(rig(createGame(1), ['refactor'], ['synergy']), { debt: 20 }) // under 25%: no power penalty
     s = mgrPlay(devPlay(s, 'refactor'), 'synergy')
     expect(s.lastRound?.winner).toBe('dev')
-    expect(s.players.mgr.hp).toBe(MAX_HP - 2)
+    // −4 + 1 (half of +2) = −3 backlog; −20 + 10 (added debt always lands in full) = −10 debt.
+    expect(s.lastRound?.delta).toEqual({ backlog: -3, debt: -10, days: 0 })
+    expect(s.sprint).toEqual({ backlog: START_BACKLOG - 3, debt: 10, daysLeft: SPRINT_DAYS - 1 })
   })
 
   it('gives the +3 bonus only to the card played second', () => {
@@ -66,14 +72,15 @@ describe('resolving a round', () => {
     expect(effectivePower(s, 'mgr', s.players.mgr.hand[0])).toBe(9)
     s = mgrPlay(s, 'pmle')
     expect(s.lastRound?.winner).toBe('mgr')
-    expect(s.players.dev.hp).toBe(MAX_HP - 3)
   })
 
-  it('lets a shield card lose without taking damage', () => {
+  it('halves the winner when the losing card shields', () => {
+    // Works on My Machine (3: backlog −7, shield) loses to Moves the Deadline (7: days −2).
     let s = rig(createGame(1), ['wom'], ['deadline'])
     s = mgrPlay(devPlay(s, 'wom'), 'deadline')
     expect(s.lastRound?.winner).toBe('mgr')
-    expect(s.players.dev.hp).toBe(MAX_HP)
+    expect(s.lastRound?.delta).toEqual({ backlog: -3, debt: 0, days: -1 })
+    expect(s.sprint.daysLeft).toBe(SPRINT_DAYS - 2) // the shielded card's day, plus the day itself
   })
 
   it('breaks ties with “wins ties”', () => {
@@ -82,10 +89,10 @@ describe('resolving a round', () => {
     expect(s.lastRound?.winner).toBe('dev')
   })
 
-  it('applies self-damage when the card is played', () => {
-    let s = rig(createGame(1), ['force'], ['synergy'])
-    s = devPlay(s, 'force')
-    expect(s.players.dev.hp).toBe(MAX_HP - 2)
+  it('takes 1 power off your cards for every 25% tech debt', () => {
+    const s = withSprint(rig(createGame(1), ['refactor'], ['synergy']), { debt: 55 })
+    expect(effectivePower(s, 'dev', s.players.dev.hand[0])).toBe(6 - 2)
+    expect(effectivePower(s, 'mgr', s.players.mgr.hand[0])).toBe(5)
   })
 })
 
@@ -107,11 +114,36 @@ describe('lingering effects', () => {
     expect(s.effects).toHaveLength(0)
   })
 
-  it('drains the opponent at the end of each round', () => {
+  it('changes the sprint at the end of each round', () => {
+    // Status meetings: +2 backlog each day. Works on My Machine still burns its half.
     let s = rig(createGame(1), ['wom'], ['status'])
-    s = mgrPlay(devPlay(s, 'wom'), 'status') // 3 vs 2+3: Gary wins, shield blocks, drain hits
-    expect(s.players.dev.hp).toBe(MAX_HP - 1)
-    expect(s.lastRound?.devDamage).toBe(1)
+    s = mgrPlay(devPlay(s, 'wom'), 'status') // 3 vs 2: you win
+    expect(s.lastRound?.delta.backlog).toBe(-7 + 0 + 2) // your −7 in full, half of +1, the meeting
+  })
+})
+
+describe('ending the sprint', () => {
+  it('ships when the backlog reaches 0', () => {
+    let s = withSprint(rig(createGame(1), ['phones'], ['qq']), { backlog: 3 })
+    s = mgrPlay(devPlay(s, 'phones'), 'qq')
+    expect(s.phase).toBe('over')
+    expect(s.ending).toBe('shipped')
+    expect(s.winner).toBe('dev')
+  })
+
+  it('goes down when tech debt reaches 100%, even on the day you ship', () => {
+    let s = withSprint(rig(createGame(1), ['force'], ['qq']), { backlog: 3, debt: 80 })
+    s = mgrPlay(devPlay(s, 'force'), 'qq')
+    expect(s.sprint.debt).toBe(100)
+    expect(s.ending).toBe('outage')
+    expect(s.winner).toBe('mgr')
+  })
+
+  it('misses the deadline when the days run out', () => {
+    let s = withSprint(rig(createGame(1), ['wom'], ['qq']), { daysLeft: 1 })
+    s = mgrPlay(devPlay(s, 'wom'), 'qq')
+    expect(s.ending).toBe('deadline')
+    expect(s.winner).toBe('mgr')
   })
 })
 
@@ -137,6 +169,7 @@ describe('decks', () => {
     }
     expect(s.phase).toBe('over')
     expect(s.winner).not.toBeNull()
+    expect(s.ending).not.toBeNull()
   })
 })
 

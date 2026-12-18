@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { cardDef } from '../game/engine'
-import type { ActiveEffect } from '../game/types'
+import { ability, cardDef } from '../game/engine'
+import type { ActiveEffect, Impact } from '../game/types'
 import type { PeekTarget } from '../lib/peek'
 
 interface CardPreviewProps {
@@ -16,6 +16,7 @@ export function CardPreview({ target, pinned, canPlay, effects, onPlay, onClose 
   const def = cardDef(target.card)
   const closeRef = useRef<HTMLButtonElement>(null)
   const live = effects.find((e) => e.sourceUid === target.card.uid)
+  const linger = ability(def, 'lingering')?.effect
 
   useEffect(() => {
     if (!pinned) return
@@ -27,7 +28,7 @@ export function CardPreview({ target, pinned, canPlay, effects, onPlay, onClose 
     return () => window.removeEventListener('keydown', onKey)
   }, [pinned, onClose])
 
-  const owner = target.side === 'dev' ? 'YOUR CARD' : 'GARY’S CARD'
+  const owner = target.side === 'dev' ? 'YOUR CARD' : 'MANAGER’S CARD'
   let note = ''
   if (target.source === 'hand') note = target.power !== def.power ? `Played now: power ${target.power}` : ''
   else if (target.record) {
@@ -60,6 +61,8 @@ export function CardPreview({ target, pinned, canPlay, effects, onPlay, onClose 
         </div>
         <footer className="bigcard__bottom">
           <p className="bigcard__text">{def.text}</p>
+          <p className="bigcard__note bigcard__note--impact">{describeImpact(def.impact) || 'No effect on the sprint'}</p>
+          {linger && <p className="bigcard__note">For {linger.rounds} days: {linger.description}</p>}
           {note && <p className="bigcard__note">{note}</p>}
           {live && <p className="bigcard__note bigcard__note--live">Still active · {live.roundsLeft} {live.roundsLeft === 1 ? 'round' : 'rounds'} left</p>}
           <p className="bigcard__flavor">{def.flavor}</p>
@@ -79,4 +82,14 @@ export function CardPreview({ target, pinned, canPlay, effects, onPlay, onClose 
       )}
     </div>
   )
+}
+
+/** "−14 backlog · +25% debt · −2 days": what a card does when it wins (half when it loses). */
+function describeImpact(impact: Impact): string {
+  const signed = (n: number) => (n > 0 ? `+${n}` : `−${Math.abs(n)}`)
+  const parts: string[] = []
+  if (impact.backlog) parts.push(`${signed(impact.backlog)} backlog`)
+  if (impact.debt) parts.push(`${signed(impact.debt)}% debt`)
+  if (impact.days) parts.push(`${signed(impact.days)} ${Math.abs(impact.days) === 1 ? 'day' : 'days'}`)
+  return parts.join(' · ')
 }
