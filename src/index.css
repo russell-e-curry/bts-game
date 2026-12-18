@@ -1,0 +1,375 @@
+:root {
+  --bg: #0e1014;
+  --surface: #161a21;
+  --surface-2: #1c212a;
+  --table: #12161c;
+  --line: #262c36;
+  --line-2: #1f242d;
+  --text: #e6e8ec;
+  --soft: #c5cbd6;
+  --muted: #9aa3b2;
+  --dev: #38bdf8;
+  --dev-soft: #7dd3fc;
+  --dev-bg: #141d24;
+  --dev-line: #1e3a4a;
+  --mgr: #fb923c;
+  --mgr-soft: #fdba74;
+  --mgr-bg: #1e1914;
+  --mgr-line: #4a2e1a;
+  --live: #c4b5fd;
+  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --sans: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /*
+   * Sizes scale smoothly with the game's height: the first value is for a
+   * ~660px-tall screen (iPhone SE, or an iPhone in Safari), the last for 850px
+   * and taller. In between they grow in a straight line.
+   */
+  --app-h: 100dvh;
+  --slot-h: clamp(130px, calc(130px + (var(--app-h) - 660px) * 0.2316), 174px);
+  --hand-w: min(92px, 23.5vw);
+  --hand-h: clamp(112px, calc(112px + (var(--app-h) - 660px) * 0.1895), 148px);
+  --hand-area: clamp(136px, calc(136px + (var(--app-h) - 660px) * 0.2105), 176px);
+  --hist-h: clamp(170px, calc(170px + (var(--app-h) - 660px) * 0.2421), 216px);
+  --round-w: clamp(84px, calc(84px + (var(--app-h) - 660px) * 0.0632), 96px);
+  --gap-y: clamp(6px, calc(6px + (var(--app-h) - 660px) * 0.0211), 10px);
+
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: #07080a;
+  color: var(--text);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+#root { min-height: 100dvh; display: flex; justify-content: center; align-items: center; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: 0.6; }
+:focus-visible { outline: 2px solid var(--dev); outline-offset: 2px; }
+ul, ol { list-style: none; margin: 0; padding: 0; }
+
+/* ---------- Shell ---------- */
+
+.app {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  height: 100dvh;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: env(safe-area-inset-bottom);
+  user-select: none;
+}
+@media (min-width: 600px) {
+  :root { --app-h: min(100dvh, 880px); }
+  .app { width: 400px; height: var(--app-h); border-radius: 28px; border: 1px solid var(--line); }
+}
+.upper { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+.topbar {
+  display: flex; align-items: center; gap: 8px;
+  padding: calc(var(--gap-y) + env(safe-area-inset-top)) 12px 0;
+}
+.topbar .pbar { flex: 1; min-width: 0; margin: 0; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.icon-btn {
+  flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--surface);
+  border: 1px solid var(--line); display: flex; align-items: center; justify-content: center;
+}
+
+/* ---------- Player bars ---------- */
+
+.pbar {
+  flex: none; margin: 0 12px; padding: calc(var(--gap-y) - 2px) 12px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 14px; display: flex; flex-direction: column; gap: 6px;
+}
+.pbar--dev { margin-bottom: 12px; }
+.pbar__row { display: flex; align-items: center; gap: 12px; }
+/* Draw pile: three card backs offset like a stack (same idea as sts-game's Deck). */
+/* Wide enough for the stack plus the count beside it, so the count never covers the logo. */
+.deck { position: relative; flex: none; width: 60px; height: 50px; margin-right: -4px; }
+.deck__card {
+  position: absolute; top: 0; left: 0; width: 32px; height: 46px; border-radius: 4px;
+  object-fit: cover; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+.deck__card--3 { transform: translate(6px, 4px); filter: brightness(0.7); }
+.deck__card--2 { transform: translate(3px, 2px); filter: brightness(0.85); }
+.deck__card--1 { box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6); }
+.deck__count {
+  position: absolute; right: 0; bottom: 0; min-width: 18px; height: 18px; padding: 0 4px;
+  border-radius: 9px; display: flex; align-items: center; justify-content: center;
+  background: var(--bg); border: 1.5px solid; font-family: var(--mono); font-size: 10px; font-weight: 700;
+}
+.pbar--mgr .deck__count { color: var(--mgr); border-color: var(--mgr); }
+.pbar--dev .deck__count { color: var(--dev); border-color: var(--dev); }
+.pbar__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; container-type: inline-size; }
+.pbar__name { white-space: nowrap; }
+/* Tight bar (small phones, Gary's bar with his hand beside it): drop the "· Patience" label. */
+@container (max-width: 150px) { .pbar__label { display: none; } }
+.pbar__head { display: flex; align-items: baseline; justify-content: space-between; }
+.pbar__name { font-size: 14px; font-weight: 700; }
+.pbar__label { font-weight: 400; font-size: 12px; color: var(--muted); }
+.pbar__hp { font-family: var(--mono); font-size: 12px; }
+.pbar--mgr .pbar__hp { color: var(--mgr); }
+.pbar--dev .pbar__hp { color: var(--dev); }
+.meter { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.meter__fill { height: 100%; border-radius: 4px; transition: width 0.3s ease; }
+.pbar--mgr .meter__fill { background: var(--mgr); }
+.pbar--dev .meter__fill { background: var(--dev); }
+
+.backs { display: flex; flex: none; padding-left: 4px; }
+.back {
+  display: block; width: 24px; height: 36px; border-radius: 3px; object-fit: cover;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+.back + .back { margin-left: -13px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-family: var(--mono); font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid; }
+.chip--dev { color: var(--dev); border-color: var(--dev-line); background: #10232e; }
+.chip--mgr { color: var(--mgr); border-color: var(--mgr-line); background: #1f1712; }
+
+/* ---------- Table ---------- */
+
+.table {
+  /* The table never gets smaller than its cards need; the history gives way first. */
+  flex: 1 1 0; min-height: 158px; margin: var(--gap-y) 12px 0; padding: 10px; border-radius: 20px;
+  background: var(--table); border: 1px solid var(--line-2);
+  display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 8px;
+  overflow: hidden;
+  container-type: size;
+}
+/* Table cards shrink to whatever height the table has, down to a readable minimum. */
+.duel { --table-chrome: 70px; --slot-fit: clamp(84px, calc(100cqh - var(--table-chrome)), var(--slot-h)); }
+/* A cramped table drops the GARY / YOU labels to give the cards the room. */
+@container (max-height: 210px) {
+  .duel { --table-chrome: 50px; }
+  .slot__label { display: none; }
+  .vs { margin-top: 0; }
+}
+.duel { display: flex; align-items: center; gap: 12px; }
+.slot { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.slot__label { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; }
+.slot__label--dev { color: var(--dev); }
+.slot__label--mgr { color: var(--mgr); }
+.vs { font-family: var(--mono); font-size: 14px; font-weight: 700; color: #6b7482; margin-top: 16px; }
+.slot__empty {
+  width: calc(var(--slot-fit) * 0.735); height: var(--slot-fit); border-radius: 12px; border: 2px dashed;
+  display: flex; align-items: center; justify-content: center; text-align: center; padding: 10px;
+  font-size: 12px; color: var(--muted);
+}
+.slot__empty--mgr { border-color: var(--mgr-line); }
+.slot__empty--dev { border-color: var(--dev-line); }
+.slot__empty--dev.is-waiting { border-color: var(--dev); color: var(--text); }
+.slot__empty--mgr.is-waiting { border-color: var(--mgr); }
+
+.result {
+  display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 40px;
+  text-align: center; font-size: 13px; line-height: 1.35; color: var(--soft); padding: 0 4px;
+}
+
+/* ---------- Buttons ---------- */
+
+.btn { height: 48px; padding: 0 18px; border: 0; border-radius: 12px; font-size: 15px; font-weight: 700; }
+.btn--big { height: 52px; padding: 0 28px; font-size: 16px; border-radius: 14px; margin-top: 8px; }
+.btn--light { background: var(--text); color: var(--bg); }
+.btn--dev { background: var(--dev); color: var(--bg); }
+.btn--ghost { background: var(--surface); border: 1px solid #3a4250; color: var(--text); font-weight: 500; }
+
+/* ---------- Cards ---------- */
+/* Three rows: title on top, art in the middle (with the power badge), rules text at the bottom. */
+
+.card {
+  position: relative; flex: none; display: flex; flex-direction: column; padding: 0; overflow: hidden;
+  border-radius: 12px; border: 2px solid #2e3541; background: var(--surface-2);
+  text-align: left; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.5);
+}
+.card__top { flex: none; padding: 6px 7px 5px; }
+.card__title {
+  font-family: var(--mono); font-size: 12px; font-weight: 700; line-height: 1.2;
+  overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.card__art { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #0b0d10; }
+.card__art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.card__badge {
+  position: absolute; top: 4px; left: 4px; min-width: 24px; height: 24px; padding: 0 5px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(14, 16, 20, 0.88); border: 1.5px solid; font-family: var(--mono); font-size: 13px; font-weight: 700;
+}
+.card--dev .card__badge { color: var(--dev); border-color: var(--dev); }
+.card--mgr .card__badge { color: var(--mgr); border-color: var(--mgr); }
+.card__bonus {
+  position: absolute; top: 6px; left: 32px; padding: 2px 5px; border-radius: 6px;
+  background: rgba(14, 16, 20, 0.88); font-family: var(--mono); font-size: 11px;
+}
+.card--dev .card__bonus { color: var(--dev-soft); }
+.card--mgr .card__bonus { color: var(--mgr-soft); }
+.card__bottom { flex: none; padding: 5px 7px 6px; }
+.card__text {
+  font-size: 11px; line-height: 1.3; color: var(--muted);
+  overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.card__live {
+  position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 4px;
+  background: var(--live); box-shadow: 0 0 0 2px var(--bg);
+}
+
+.card--hand { width: var(--hand-w); height: var(--hand-h); transition: transform 0.15s ease, border-color 0.15s; }
+.card--hand + .card--hand { margin-left: -22px; }
+.hand--loose .card--hand + .card--hand { margin-left: -6px; }
+/* Keep text clear of the neighbouring card that overlaps this one. */
+.card--hand:not(:last-child) :is(.card__top, .card__bottom) { padding-right: 24px; }
+.hand--loose .card--hand:not(:last-child) :is(.card__top, .card__bottom) { padding-right: 8px; }
+.card--hand .card__title { hyphens: manual; overflow-wrap: break-word; }
+.card--hand.is-lifted { transform: translateY(-14px); border-color: var(--dev); }
+@media (hover: hover) { .card--hand:hover { transform: translateY(-14px); border-color: var(--dev); } }
+
+.card--table { width: calc(var(--slot-fit) * 0.735); height: var(--slot-fit); }
+.card--table.card--dev { background: var(--dev-bg); border-color: var(--dev); }
+.card--table.card--mgr { background: var(--mgr-bg); border-color: var(--mgr); }
+.card--table .card__text { color: #b4bcc8; }
+.card__art { min-height: 28px; }
+/* Small table cards: drop the rules text so the art stays visible (tap a card to read it). */
+@container (max-height: 190px) { .card--table .card__bottom { display: none; } }
+
+/* History cards share the strip's height, so they scale with whatever room the history gets. */
+.card--mini { width: 100%; flex: 1 1 0; min-height: 0; border-radius: 8px; border-width: 1.5px; box-shadow: none; }
+.card--mini .card__badge { top: 3px; left: 3px; min-width: 20px; height: 20px; font-size: 12px; padding: 0 4px; }
+.card--mini .card__title {
+  display: block; flex: none; padding: 3px 5px 4px; font-family: var(--sans); font-weight: 500; font-size: 11px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.card--mini.card--dev { background: var(--dev-bg); border-color: var(--dev-line); }
+.card--mini.card--mgr { background: var(--mgr-bg); border-color: #3a2a1e; }
+.card--mini.card--dev.is-winner, .card--mini.card--dev.is-lifted { border-color: var(--dev); }
+.card--mini.card--mgr.is-winner, .card--mini.card--mgr.is-lifted { border-color: var(--mgr); }
+
+@keyframes drop { from { transform: translateY(-14px) scale(1.06); opacity: 0.4; } }
+.landed { animation: drop 0.25s ease-out; }
+/* Your card glows for a second once both cards are down, then both fly to the history. */
+@keyframes glow {
+  0% { box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5), 0 0 0 0 rgba(56, 189, 248, 0); }
+  40% { box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5), 0 0 26px 8px rgba(56, 189, 248, 0.75); }
+  100% { box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5), 0 0 18px 4px rgba(56, 189, 248, 0.45); }
+}
+.card.is-glowing { animation: glow 1s ease-out forwards; }
+/* If your card is the one that just dropped, it lands first and then glows. */
+.card.landed.is-glowing { animation: drop 0.25s ease-out, glow 1s ease-out 0.25s forwards; }
+
+/* ---------- History ---------- */
+
+.history {
+  flex: 0 1 var(--hist-h); min-height: 112px; margin: var(--gap-y) 12px 0; padding: 10px 0 10px 12px;
+  background: var(--table); border: 1px solid var(--line-2); border-radius: 16px;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.history__head {
+  display: flex; justify-content: space-between; padding-right: 12px;
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; color: var(--muted);
+}
+.history__strip {
+  flex: 1; min-height: 0; display: flex; gap: 8px; overflow-x: auto; padding: 0 12px 2px 0;
+  scrollbar-width: none;
+  /* Swipe sideways on touch; drag with the mouse (see useDragScroll). */
+  touch-action: pan-x; overscroll-behavior-x: contain; cursor: grab;
+}
+.history__strip.is-dragging { cursor: grabbing; }
+.history__strip.is-dragging .card { pointer-events: none; }
+.history__strip::-webkit-scrollbar { display: none; }
+.round { flex: none; height: 100%; width: var(--round-w); display: flex; flex-direction: column; gap: 4px; }
+.round__label { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.round__label--dev { color: var(--dev); }
+.round__label--mgr { color: var(--mgr); }
+.history__empty {
+  flex: 1; margin-right: 12px; padding: 12px; border-radius: 10px; border: 1.5px dashed var(--line);
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  font-size: 12px; line-height: 1.4; color: var(--muted);
+}
+
+/* ---------- Hand ---------- */
+
+.hand {
+  flex: none; height: var(--hand-area); display: flex; justify-content: center; align-items: flex-end;
+  padding: 0 12px 10px;
+  container-type: size;
+}
+/* Short hand cards show title and art only (tap a card to read it). */
+@container (max-height: 150px) { .card--hand .card__bottom { display: none; } }
+
+/* ---------- Full-card preview ---------- */
+
+.peek {
+  position: absolute; inset: 0; z-index: 40; padding: 16px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  container-type: size;
+}
+@container (max-height: 520px) { .bigcard__art { aspect-ratio: 16 / 9; } }
+.peek--hover { background: rgba(14, 16, 20, 0.55); pointer-events: none; }
+.peek--pinned { background: rgba(14, 16, 20, 0.86); }
+.bigcard {
+  width: 264px; max-height: 100%; padding: 14px; border-radius: 20px; border: 2px solid;
+  display: flex; flex-direction: column; gap: 10px; box-shadow: 0 20px 48px rgba(0, 0, 0, 0.6);
+}
+.bigcard--dev { border-color: var(--dev); background: var(--dev-bg); --accent: var(--dev); }
+.bigcard--mgr { border-color: var(--mgr); background: var(--mgr-bg); --accent: var(--mgr); }
+.bigcard__top, .bigcard__bottom { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.bigcard__meta {
+  display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px;
+  letter-spacing: 0.08em; color: var(--accent);
+}
+.bigcard__meta-muted { color: var(--muted); }
+.bigcard__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+.bigcard__title { margin: 0; font-family: var(--mono); font-size: 18px; line-height: 1.2; }
+.bigcard__power { font-family: var(--mono); font-size: 36px; font-weight: 700; line-height: 1; color: var(--accent); }
+.bigcard__art {
+  flex: none; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden;
+  background: var(--bg); border: 1px solid var(--line);
+}
+.bigcard__art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.bigcard__text { margin: 0; font-size: 14px; line-height: 1.4; }
+.bigcard__note { margin: 0; font-family: var(--mono); font-size: 12px; color: var(--soft); }
+.bigcard__note--live { color: var(--live); }
+.bigcard__flavor { margin: 2px 0 0; font-size: 12px; line-height: 1.4; color: var(--muted); font-style: italic; }
+.peek__actions { display: flex; gap: 10px; width: 248px; }
+.peek__actions .btn { flex: 1; }
+.peek__actions .btn--wide { flex: 1.4; }
+
+/* ---------- Overlays ---------- */
+
+.overlay {
+  position: absolute; inset: 0; z-index: 60; padding: 32px; background: rgba(14, 16, 20, 0.95);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center;
+}
+.overlay__tag { font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; }
+.overlay__tag.is-dev { color: var(--dev); }
+.overlay__tag.is-mgr { color: var(--mgr); }
+.overlay__title { margin: 0; font-size: 30px; line-height: 1.15; }
+.overlay__text { margin: 0; font-size: 15px; line-height: 1.45; color: var(--soft); }
+.overlay__stats { margin: 0; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+.overlay--sheet { align-items: stretch; text-align: left; }
+.sheet { display: flex; flex-direction: column; gap: 16px; }
+.sheet__title { margin: 0; font-size: 24px; }
+.sheet__rules { display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 1.45; color: var(--soft); }
+.sheet__rules li { padding-left: 16px; position: relative; }
+.sheet__rules li::before { content: ''; position: absolute; left: 0; top: 9px; width: 6px; height: 6px; border-radius: 3px; background: var(--dev); }
+.sheet__actions { display: flex; gap: 10px; margin-top: 8px; }
+.sheet__actions .btn { flex: 1; }
+
+/* ---------- Short phones (iPhone SE and friends) ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .card--hand, .meter__fill { transition: none; }
+  .landed { animation: none; }
+  .card.is-glowing { animation: none; box-shadow: 0 0 18px 4px rgba(56, 189, 248, 0.6); }
+}
