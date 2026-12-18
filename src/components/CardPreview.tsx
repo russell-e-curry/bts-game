@@ -68,18 +68,17 @@ export function CardPreview({ target, pinned, canPlay, effects, onPlay, onClose 
           <p className="bigcard__flavor">{def.flavor}</p>
         </footer>
       </article>
-      {pinned && (
-        <div className="peek__actions">
-          <button ref={closeRef} type="button" className="btn btn--ghost" onClick={onClose}>
-            Close
+      {/* The buttons are always laid out, so pinning a hovered card doesn't move it; they only work once pinned. */}
+      <div className="peek__actions" aria-hidden={pinned ? undefined : true}>
+        <button ref={closeRef} type="button" className="btn btn--ghost" onClick={onClose} tabIndex={pinned ? undefined : -1}>
+          Close
+        </button>
+        {canPlay && (
+          <button type="button" className="btn btn--dev btn--wide" onClick={onPlay} tabIndex={pinned ? undefined : -1}>
+            Play card
           </button>
-          {canPlay && (
-            <button type="button" className="btn btn--dev btn--wide" onClick={onPlay}>
-              Play card
-            </button>
-          )}
-        </div>
-      )}
+        )}
+      </div>
     </div>
   )
 }

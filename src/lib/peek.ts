@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { effectivePower } from '../game/engine'
 import type { CardInstance, GameState, RoundRecord, Side } from '../game/types'
 
@@ -48,19 +48,30 @@ export interface PeekState {
   pinned: boolean
 }
 
+/** How long hover previews stay off after a pinned card closes. */
+const HOVER_QUIET_MS = 500
+
 /** Hover shows a card while the pointer is on it; a tap or click pins it open. */
 export function usePeek() {
   const [peek, setPeek] = useState<PeekState | null>(null)
+  // When a pinned card closes (Close or Play), the card that lands under the pointer shouldn't pop open by itself.
+  const closedAt = useRef(0)
 
   const bind = useCallback(
     (key: PeekKey) => ({
-      onMouseEnter: () => setPeek((p) => (p?.pinned ? p : { key, pinned: false })),
+      onMouseEnter: () => {
+        if (Date.now() - closedAt.current < HOVER_QUIET_MS) return
+        setPeek((p) => (p?.pinned ? p : { key, pinned: false }))
+      },
       onMouseLeave: () => setPeek((p) => (p?.pinned ? p : null)),
       onClick: () => setPeek({ key, pinned: true }),
     }),
     [],
   )
-  const close = useCallback(() => setPeek(null), [])
+  const close = useCallback(() => {
+    closedAt.current = Date.now()
+    setPeek(null)
+  }, [])
 
   return { peek, bind, close }
 }

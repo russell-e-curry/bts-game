@@ -167,6 +167,7 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
  */
 
 .table {
+  position: relative;
   flex: 1 1 0; min-height: 200px; margin: var(--gap-y) 12px 0; padding: 10px; border-radius: 20px;
   background: var(--table); border: 1px solid var(--line-2);
   display: flex; align-items: center; gap: 10px;
@@ -319,17 +320,25 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 
 /* ---------- Full-card preview ---------- */
 
+/* Fills the table (history and slots) and covers it. The card grows into the space; its art takes what's left. */
 .peek {
-  position: absolute; inset: 0; z-index: 40; padding: 16px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  position: absolute; inset: 0; z-index: 40; padding: 10px; border-radius: inherit;
+  background: var(--table);
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
   container-type: size;
 }
-@container (max-height: 520px) { .bigcard__art { aspect-ratio: 16 / 9; } }
-.peek--hover { background: rgba(14, 16, 20, 0.55); pointer-events: none; }
-.peek--pinned { background: rgba(14, 16, 20, 0.86); }
+.peek--hover { pointer-events: none; }
+/* Hovering: the buttons hold their place but stay dim until the card is pinned. */
+.peek--hover .peek__actions { opacity: 0.35; }
 .bigcard {
-  width: 264px; max-height: 100%; padding: 14px; border-radius: 20px; border: 2px solid;
-  display: flex; flex-direction: column; gap: 10px; box-shadow: 0 20px 48px rgba(0, 0, 0, 0.6);
+  width: 100%; max-width: 420px; flex: 1 1 auto; min-height: 0; padding: 14px; border-radius: 16px; border: 2px solid;
+  display: flex; flex-direction: column; gap: 10px;
+}
+/* Short tables (small phones in Safari): tighter card, no flavor line. */
+@container (max-height: 380px) {
+  .bigcard { padding: 10px 12px; gap: 6px; }
+  .bigcard__power { font-size: 28px; }
+  .bigcard__flavor { display: none; }
 }
 .bigcard--dev { border-color: var(--dev); background: var(--dev-bg); --accent: var(--dev); }
 .bigcard--mgr { border-color: var(--mgr); background: var(--mgr-bg); --accent: var(--mgr); }
@@ -343,7 +352,7 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .bigcard__title { margin: 0; font-family: var(--mono); font-size: 18px; line-height: 1.2; }
 .bigcard__power { font-family: var(--mono); font-size: 36px; font-weight: 700; line-height: 1; color: var(--accent); }
 .bigcard__art {
-  flex: none; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden;
+  flex: 1 1 0; min-height: 48px; border-radius: 12px; overflow: hidden;
   background: var(--bg); border: 1px solid var(--line);
 }
 .bigcard__art img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -351,7 +360,7 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .bigcard__note { margin: 0; font-family: var(--mono); font-size: 12px; color: var(--soft); }
 .bigcard__note--live { color: var(--live); }
 .bigcard__flavor { margin: 2px 0 0; font-size: 12px; line-height: 1.4; color: var(--muted); font-style: italic; }
-.peek__actions { display: flex; gap: 10px; width: 248px; }
+.peek__actions { flex: none; display: flex; gap: 10px; width: 100%; max-width: 420px; transition: opacity 0.15s; }
 .peek__actions .btn { flex: 1; }
 .peek__actions .btn--wide { flex: 1.4; }
 
