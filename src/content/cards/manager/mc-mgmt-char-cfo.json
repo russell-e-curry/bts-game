@@ -1,4 +1,10 @@
 {
-  "title": "TODO: title",
-  "description": "TODO: description"
+  "title": "CFO",
+  "category": "Management",
+  "type" : "Character",
+  "action": "Character",
+  "character" : "CFO",
+  "description": "The boss brings in the CFO to cut expenses.",
+  "effect" : "Recurring",
+  "burnout" : 15
 }

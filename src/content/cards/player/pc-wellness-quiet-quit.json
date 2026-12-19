@@ -1,4 +1,9 @@
 {
-  "title": "TODO: title",
-  "description": "TODO: description"
+  "title": "Quiet Quitting",
+  "category": "Wellness",
+  "action": "Recurring",
+  "playableAgainst": ["*"],
+  "description": "You ever get that feeling you were forgetting about something? Oh yeah, that was it - work.",
+  "milestones": 1,
+  "burnout": -1
 }

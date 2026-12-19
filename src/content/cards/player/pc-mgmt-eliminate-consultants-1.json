@@ -1,4 +1,8 @@
 {
-  "title": "TODO: title",
-  "description": "TODO: description"
+  "title": "Navigation Failure",
+  "type" : "Eliminate",
+  "category": "Management",
+  "action": "Eliminate",
+  "target": { "kind": "Character", "selector": "Named", "name": "Consultants" },
+  "description": "You may have given the consultants the wrong address for the meeting. They get waymo than they bargained for."
 }

@@ -1,4 +1,10 @@
 {
-  "title": "TODO: title",
-  "description": "TODO: description"
+  "title": "Consultants",
+  "category": "Management",
+  "type" : "Character",
+  "action": "Character",
+  "character" : "Consultants",
+  "description": "Your boss hires a software consulting firm, they'll get fat stacks, you'll get more meetings",
+  "backlog": 5,
+  "burnout": 5
 }

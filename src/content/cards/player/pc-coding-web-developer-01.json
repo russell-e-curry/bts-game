@@ -1,4 +1,9 @@
 {
-  "title": "TODO: title",
-  "description": "TODO: description"
+  "title": "Web Development",
+  "category": "Coding",
+  "action": "Recurring",
+  "character" : "Web Developer",
+  "description": "You can reduce the front-end codebase size by 20% if you get rid of the letter 'e'. Get the Web Developer on this asap.",
+  "backlog": -5,
+  "techDebt": -5
 }

@@ -1,4 +1,10 @@
 {
-  "title": "TODO: title",
-  "description": "TODO: description"
+  "title": "Extended PTO",
+  "category": "Wellness",
+  "action": "One Time",
+  "playableAgainst": ["*"],
+  "description": "Ah, a few days off in the great outdoors. Also, your dog brought you this bear.",
+  "burnout": -50,
+  "storyPoints": 4,
+  "milestones": 100
 }

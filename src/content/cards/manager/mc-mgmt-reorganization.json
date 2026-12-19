@@ -1,4 +1,8 @@
 {
-  "title": "TODO: title",
-  "description": "TODO: description"
+  "title": "Reorganization",
+  "category": "Management",
+  "action": "One Time",
+  "description": "New org chart, same broken code. Nobody knows who owns what anymore, least of all you.",
+  "techDebt": 100,
+  "burnout": 25
 }

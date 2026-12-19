@@ -1,4 +1,11 @@
 {
-  "title": "TODO: title",
-  "description": "TODO: description"
+  "title": "Project SnackNet",
+  "category": "Coding",
+  "type" : "Recurring",
+  "character" : "Consultants",
+  "description": "We propose Project SnackNet: an enterprise-grade, cloud-native IoT integration of the vending machine in the third-floor breakroom. By bridging the analog-to-digital divide, we unlock unprecedented telemetry",
+  "action" : "Recurring",
+  "backlog" : 5,
+  "techDebt" : 5
+
 }

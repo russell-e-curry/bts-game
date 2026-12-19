@@ -1,4 +1,9 @@
 {
-  "title": "TODO: title",
-  "description": "TODO: description"
+  "title": "DevOps Guy",
+  "category": "Management",
+  "action": "Character",
+  "character": "DevOps Guy",
+  "description": "You bring on a new DevOps guy, looks like he's got his work cut out for him.",
+  "techDebt": -10,
+  "burnout": -15
 }

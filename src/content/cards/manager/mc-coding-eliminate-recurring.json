@@ -1,4 +1,6 @@
 {
-  "title": "TODO: title",
-  "description": "TODO: description"
+  "title": "Budget Cut",
+  "category": "Coding",
+  "action": "Eliminate",
+  "description": "Your boss cuts the budget, eliminating one of your recurring cards."
 }

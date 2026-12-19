@@ -1,4 +1,9 @@
 {
-  "title": "TODO: title",
-  "description": "TODO: description"
+  "title": "Nepotism",
+  "category": "Coding",
+  "action": "Recurring",
+  "character": "VP's Nephew",
+  "description": "Your boss' nephew invents his own CI/CD platform, the boss wants it implemented asap.",
+  "backlog": 5,
+  "techDebt": 5
 }

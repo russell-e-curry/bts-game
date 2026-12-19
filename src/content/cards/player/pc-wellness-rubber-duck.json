@@ -1,4 +1,9 @@
 {
-  "title": "TODO: title",
-  "description": "TODO: description"
+  "title": "Rubber Duck",
+  "category": "Wellness",
+  "action": "One Time",
+  "playableAgainst": ["*"],
+  "description": "Talk it through with the duck. Come up with some new ideas.",
+  "techDebt": -25,
+  "burnout": -25
 }

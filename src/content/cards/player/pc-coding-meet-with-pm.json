@@ -1,4 +1,7 @@
 {
-  "title": "TODO: title",
-  "description": "TODO: description"
+  "title": "Meet with PM",
+  "category": "Coding",
+  "action": "One Time",
+  "description": "Meet with the product manager, renegotiate this quarter's deliverables",
+  "backlog": -100
 }

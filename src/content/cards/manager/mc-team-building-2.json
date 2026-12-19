@@ -1,4 +1,8 @@
 {
-  "title": "TODO: title",
-  "description": "TODO: description"
+  "title": "Team Building",
+  "category": "Management",
+  "action": "One Time",
+  "description": "Not the best place for a selfie. Your team loses its QA lead.",
+  "techDebt": 100,
+  "backlog" : 50
 }

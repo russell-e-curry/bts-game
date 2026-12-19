@@ -1,4 +1,9 @@
 {
-  "title": "TODO: title",
-  "description": "TODO: description"
+  "title": "Adderall High",
+  "category": "Coding",
+  "action": "One Time",
+  "description": "Better living through chemistry, you're getting shit done. At least that's what the voices tell you.",
+  "storyPoints": 2,
+  "techDebt": -50,
+  "burnout": 20
 }

@@ -1,4 +1,9 @@
 {
-  "title": "TODO: title",
-  "description": "TODO: description"
+  "title": "Renegotiate cliff",
+  "category": "Options",
+  "action": "One Time",
+  "playableAgainst": ["*"],
+  "description": "You meet with the General Counsel and renegotiate your cliff. Good thing you found his stash of porn during that last security audit.",
+  "storyPoints": 3,
+  "milestones": 25
 }

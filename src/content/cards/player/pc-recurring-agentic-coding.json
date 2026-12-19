@@ -1,4 +1,7 @@
 {
-  "title": "TODO: title",
-  "description": "TODO: description"
+  "title": "Agentic Coding",
+  "category": "Coding",
+  "action": "Recurring",
+  "description": "Create an AI agent and offload some work. Those tokens aren't going to spend themselves.",
+  "backlog": -5
 }

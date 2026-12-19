@@ -1,4 +1,9 @@
 {
-  "title": "TODO: title",
-  "description": "TODO: description"
+  "title": "Rewrite in Rust",
+  "category": "Coding",
+  "action": "One Time",
+  "description": "It won't do shit, but at least you'll make the front page of Hacker News",
+  "backlog": 150,
+  "techDebt": 50,
+  "burnout": 20
 }

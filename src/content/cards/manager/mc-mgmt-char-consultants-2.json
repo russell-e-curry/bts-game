@@ -1,4 +1,11 @@
 {
-  "title": "TODO: title",
-  "description": "TODO: description"
+  "title": "Fail Faster",
+  "category": "Management",
+  "type" : "Recurring",
+  "character" : "Consultants",
+  "description": "More sprints equals more producitivity, the consultants suggest you move your sprints to two hours instead of two weeks.",
+  "action" : "Recurring",
+  "backlog" : 5,
+  "techDebt" : 5
+
 }

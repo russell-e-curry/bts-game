@@ -1,4 +1,9 @@
 {
-  "title": "TODO: title",
-  "description": "TODO: description"
+  "title": "CMO",
+  "category": "Management",
+  "type" : "Character",
+  "action": "Character",
+  "character" : "CMO",
+  "description": "The boss hires a Chief Marketing Officer, who immediately starts expensing 'team offsites'.",
+  "burnout": 10
 }

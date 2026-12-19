@@ -1,4 +1,10 @@
 {
-  "title": "TODO: title",
-  "description": "TODO: description"
+  "title": "Happy Hour",
+  "category": "Meetings",
+  "type" : "Recurring",
+  "character" : "CMO",
+  "description": "The Chief Marketing Officer invites you out for some drinks, and some drinks. Your vision is blurred for the next two rounds.",
+  "action" : "Blur",
+  "duration" : 2
+
 }

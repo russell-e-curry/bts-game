@@ -1,4 +1,9 @@
 {
-  "title": "TODO: title",
-  "description": "TODO: description"
+  "title": "Fire Drill",
+  "category": "Wellness",
+  "type" : "Cancel",
+  "action": "Cancel",
+  "playableAgainst": ["*"],
+  "description": "Oops, somebody accidentally pulled the fire alarm. Looks like nobody's getting anything today."
+
 }

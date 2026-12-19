@@ -1,4 +1,8 @@
 {
-  "title": "TODO: title",
-  "description": "TODO: description"
+  "title": "Pair Programming",
+  "category": "Coding",
+  "action": "One Time",
+  "description": "Two developers, one keyboard, fuck this clown - we're not using emacs today.",
+  "backlog": -25,
+  "burnout": 10
 }
