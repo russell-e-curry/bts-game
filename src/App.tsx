@@ -70,13 +70,13 @@ export default function App() {
           <Table state={state} bindPeek={bind} peekKey={peekKey} glow={outro?.stage === 'glow'}>
             <History history={state.history} effects={state.effects} bindPeek={bind} peekKey={peekKey} onDragStart={close} pendingRound={pendingRound} />
           </Table>
-
-          {/* Hovering a card previews it over the meters and table (between the manager's row and your hand); a tap or click pins it there with its buttons. */}
-          {preview}
         </div>
       </div>
 
       <Hand state={state} bindPeek={bind} peekKey={peekKey} />
+
+      {/* Hovering a card previews it over the whole screen, as a full-height playing card; a tap or click pins it with its buttons. */}
+      {preview}
 
       {menuOpen && (
         <Menu
