@@ -36,7 +36,7 @@ export function CardPreview({ target, pinned, canPlay, effects, onPlay, onClose 
 
   return (
     <div
-      className={`peek ${pinned ? 'peek--pinned' : 'peek--hover'}`}
+      className={`peek ${pinned ? 'peek--pinned' : 'peek--hover'} ${target.source === 'hand' ? 'peek--hand' : ''}`}
       role={pinned ? 'dialog' : undefined}
       aria-modal={pinned || undefined}
       aria-label={pinned ? def.title : undefined}

@@ -315,6 +315,8 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
   --peek-w: calc(var(--peek-h) * 3 / 5);
 }
 .peek--hover { pointer-events: none; }
+/* A card from your hand opens over the game without dimming it. (The overlay still catches taps, so Close or Play is the way out.) */
+.peek--hand { background: transparent; }
 /* Hovering: the buttons hold their place but stay dim until the card is pinned. */
 .peek--hover .peek__actions { opacity: 0.35; }
 .bigcard {

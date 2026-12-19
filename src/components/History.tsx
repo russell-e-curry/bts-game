@@ -48,7 +48,7 @@ export function History({ history, effects, bindPeek, peekKey, onDragStart, pend
         {...peek}
         // While dragging the strip, cards passing under the pointer shouldn't pop up.
         onMouseEnter={() => {
-          if (!isDragging()) peek.onMouseEnter()
+          if (!isDragging()) peek.onMouseEnter?.()
         }}
       />
     )

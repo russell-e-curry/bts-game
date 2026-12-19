@@ -55,17 +55,20 @@ export function usePeek() {
   // When a pinned card closes (Close or Play), the card that lands under the pointer shouldn't pop open by itself.
   const closedAt = useRef(0)
 
-  const bind = useCallback(
-    (key: PeekKey) => ({
+  const bind = useCallback((key: PeekKey) => {
+    // Opening a card pins it; another card can't be opened until it's closed with Close (or Play).
+    const onClick = () => setPeek((p) => (p?.pinned ? p : { key, pinned: true }))
+    // Cards in your hand only open on a tap or click. Table and history cards also preview on hover.
+    if (key.startsWith('hand:')) return { onClick }
+    return {
       onMouseEnter: () => {
         if (Date.now() - closedAt.current < HOVER_QUIET_MS) return
         setPeek((p) => (p?.pinned ? p : { key, pinned: false }))
       },
       onMouseLeave: () => setPeek((p) => (p?.pinned ? p : null)),
-      onClick: () => setPeek({ key, pinned: true }),
-    }),
-    [],
-  )
+      onClick,
+    }
+  }, [])
   const close = useCallback(() => {
     closedAt.current = Date.now()
     setPeek(null)
