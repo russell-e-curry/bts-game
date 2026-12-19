@@ -1,4 +1,3 @@
-import { DEBT_PER_PENALTY } from '../game/engine'
 import type { RoundRecord, Sprint } from '../game/types'
 
 interface SprintBarProps {
@@ -26,7 +25,6 @@ function Delta({ round, value, text, good }: { round: number; value: number; tex
 export function SprintBar({ sprint, lastRound }: SprintBarProps) {
   const { backlog, debt, daysLeft } = sprint
   const debtLevel = debt >= 75 ? 'is-danger' : debt >= 50 ? 'is-warn' : ''
-  const penalty = Math.floor(debt / DEBT_PER_PENALTY)
   const d = lastRound?.delta
   const round = lastRound?.round ?? 0
 
@@ -37,7 +35,7 @@ export function SprintBar({ sprint, lastRound }: SprintBarProps) {
         <span className="stat__value">{backlog}<small> pts</small></span>
         {d && <Delta round={round} value={d.backlog} text={`${signed(d.backlog)} pts`} good={d.backlog < 0} />}
       </div>
-      <div className={`stat ${debtLevel}`} aria-label={`Tech debt: ${debt}%${penalty ? `, your cards have −${penalty} power` : ''}`}>
+      <div className={`stat ${debtLevel}`} aria-label={`Tech debt: ${debt}%`}>
         <span className="stat__label">Tech debt</span>
         <span className="stat__value stat__value--debt">{debt}%</span>
         {d && <Delta round={round} value={d.debt} text={`${signed(d.debt)}%`} good={d.debt < 0} />}

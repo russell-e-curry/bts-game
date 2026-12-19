@@ -1,4 +1,3 @@
-import { effectivePower } from '../game/engine'
 import type { GameState } from '../game/types'
 import { handKey, type BindPeek, type PeekKey } from '../lib/peek'
 import { Card } from './Card'
@@ -23,7 +22,6 @@ export function Hand({ state, bindPeek, peekKey }: HandProps) {
             card={card}
             side="dev"
             variant="hand"
-            power={effectivePower(state, 'dev', card)}
             lifted={lifted}
             style={{ zIndex: lifted ? 20 : i + 1 }}
             {...bindPeek(key)}

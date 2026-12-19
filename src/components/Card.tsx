@@ -1,15 +1,14 @@
-import type { ButtonHTMLAttributes } from 'react'
+import type { ButtonHTMLAttributes, SyntheticEvent } from 'react'
+import { CARD_BACKS } from '../game/catalog'
 import { cardDef } from '../game/engine'
 import type { CardInstance, Side } from '../game/types'
+import { describeImpact, impactTags } from '../lib/impact'
 
 interface CardProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   card: CardInstance
   side: Side
   variant: 'hand' | 'table' | 'mini'
-  /** Power to show, including bonuses. */
-  power: number
   lifted?: boolean
-  winner?: boolean
   /** The card started an effect that is still running. */
   live?: boolean
   label?: string
@@ -18,23 +17,22 @@ interface CardProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 /**
  * Card face, in three rows:
  *   top     title
- *   middle  card art (cropped to fit), with the power badge on it
- *   bottom  rules text
+ *   middle  card art (cropped to fit), with what the card does to the sprint on it
+ *   bottom  description
  * History cards (variant "mini") use the same face and size as table cards.
  */
-export function Card({ card, side, variant, power, lifted, winner, live, label, className, ...rest }: CardProps) {
+export function Card({ card, side, variant, lifted, live, label, className, ...rest }: CardProps) {
   const def = cardDef(card)
-  const bonus = power - def.power
+  const tags = impactTags(def.impact)
   const classes = [
     'card',
     `card--${variant}`,
     `card--${side}`,
     lifted && 'is-lifted',
-    winner && 'is-winner',
     className,
   ].filter(Boolean).join(' ')
 
-  const ariaLabel = label ?? `${side === 'dev' ? 'Your' : 'The manager’s'} card: ${def.title}, power ${power}. ${def.text}`
+  const ariaLabel = label ?? `${side === 'dev' ? 'Your' : 'The manager’s'} card: ${def.title}. ${describeImpact(def.impact) || 'No effect on the sprint'}. ${def.text}`
 
   return (
     <button type="button" className={classes} aria-label={ariaLabel} {...rest}>
@@ -42,9 +40,14 @@ export function Card({ card, side, variant, power, lifted, winner, live, label, 
         <span className="card__title">{def.title}</span>
       </span>
       <span className="card__art">
-        <img src={def.image} alt="" draggable={false} decoding="async" />
-        <span className="card__badge">{power}</span>
-        {bonus !== 0 && <span className="card__bonus">{bonus > 0 ? `+${bonus}` : bonus}</span>}
+        <img src={def.image} alt="" draggable={false} decoding="async" onError={showBack(side)} />
+        {tags.length > 0 && (
+          <span className="card__tags" aria-hidden="true">
+            {tags.map((t) => (
+              <span key={t.text} className={`card__tag ${t.good ? 'is-good' : 'is-bad'}`}>{t.text}</span>
+            ))}
+          </span>
+        )}
         {live && <span className="card__live" aria-hidden="true" />}
       </span>
       <span className="card__bottom">
@@ -52,4 +55,12 @@ export function Card({ card, side, variant, power, lifted, winner, live, label, 
       </span>
     </button>
   )
+}
+
+/** If a card's art hasn't been made yet, show the card back instead of a broken image. */
+export function showBack(side: Side) {
+  return (e: SyntheticEvent<HTMLImageElement>) => {
+    const img = e.currentTarget
+    if (!img.src.endsWith(CARD_BACKS[side])) img.src = CARD_BACKS[side]
+  }
 }

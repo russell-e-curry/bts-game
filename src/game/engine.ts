@@ -1,17 +1,15 @@
-import { CARDS, DECKS } from './cards'
+import { CARDS, DECKS } from './catalog'
 import { rand } from './rng'
 import { chooseManagerCard } from './ai'
-import type { Ability, AbilityKind, Action, CardDef, CardInstance, GameState, Impact, RoundRecord, Side } from './types'
+import type { Action, CardDef, CardInstance, GameState, Impact, RoundRecord, Side } from './types'
 
 export const HAND_SIZE = 5
 /** Story points in the backlog at the start of the sprint. */
-export const START_BACKLOG = 30
+export const START_BACKLOG = 100
 /** Days in the sprint. Each round is one day. */
 export const SPRINT_DAYS = 10
 /** Production goes down when tech debt reaches this. */
 export const MAX_DEBT = 100
-/** Your cards lose 1 power for every this-much tech debt. */
-export const DEBT_PER_PENALTY = 25
 
 export const other = (side: Side): Side => (side === 'dev' ? 'mgr' : 'dev')
 
@@ -21,10 +19,6 @@ export function cardDef(card: CardInstance): CardDef {
   return def
 }
 
-export function ability<K extends AbilityKind>(def: CardDef, kind: K): Extract<Ability, { kind: K }> | undefined {
-  return def.abilities.find((a) => a.kind === kind) as Extract<Ability, { kind: K }> | undefined
-}
-
 /** Whose move it is, or null when nobody can play. */
 export function whoseTurn(s: GameState): Side | null {
   if (s.phase === 'lead') return s.leader
@@ -32,36 +26,7 @@ export function whoseTurn(s: GameState): Side | null {
   return null
 }
 
-/** Power bonus a side gets from its active lingering effects. */
-export function effectBonus(s: GameState, side: Side): number {
-  return s.effects.filter((e) => e.owner === side).reduce((n, e) => n + e.powerBonus, 0)
-}
-
-/** Power your cards lose to tech debt: 1 for every 25%. The manager doesn't care. */
-export function debtPenalty(s: GameState, side: Side): number {
-  return side === 'dev' ? Math.floor(s.sprint.debt / DEBT_PER_PENALTY) : 0
-}
-
-/**
- * Power the card has if `side` plays it in the current round.
- * Includes the play-second bonus, active lingering effects and the tech-debt penalty.
- */
-export function effectivePower(s: GameState, side: Side, card: CardInstance): number {
-  const def = cardDef(card)
-  const second = side !== s.leader
-  const bonus = second ? (ability(def, 'bonusIfSecond')?.amount ?? 0) : 0
-  return Math.max(0, def.power + bonus + effectBonus(s, side) - debtPenalty(s, side))
-}
-
-/**
- * The part of a card's impact that lands, given how much of it counts (1 = won, 0.5 = lost or tied).
- * Halves round toward zero. Debt a card adds always lands in full: shortcuts cost you either way.
- */
-export function scaleImpact(impact: Impact, factor: number): Required<Impact> {
-  const part = (n = 0) => Math.trunc(n * factor) || 0
-  const debt = impact.debt ?? 0
-  return { backlog: part(impact.backlog), debt: debt > 0 ? debt : part(debt), days: part(impact.days) }
-}
+const full = (impact: Impact): Required<Impact> => ({ backlog: impact.backlog ?? 0, debt: impact.debt ?? 0, days: impact.days ?? 0 })
 
 // ---------------------------------------------------------------------------
 // Internal helpers. They mutate a draft that the reducer has already cloned.
@@ -141,8 +106,8 @@ export function createGame(seed: number): GameState {
   }
   for (const side of ['dev', 'mgr'] as const) {
     const pile: CardInstance[] = []
-    for (const def of DECKS[side]) {
-      for (let i = 0; i < def.copies; i++) pile.push({ uid: d.nextUid++, defId: def.id })
+    for (const id of DECKS[side]) {
+      pile.push({ uid: d.nextUid++, defId: id })
     }
     shuffle(d, pile)
     d.players[side].drawPile = pile
@@ -159,21 +124,6 @@ function playCard(state: GameState, side: Side, uid: number): GameState {
   const d = structuredClone(state)
   const [card] = d.players[side].hand.splice(idx, 1)
   d.table[side] = card
-  const def = cardDef(card)
-
-  const linger = ability(def, 'lingering')
-  if (linger) {
-    d.effects.push({
-      uid: d.nextUid++,
-      owner: side,
-      sourceUid: card.uid,
-      name: linger.effect.name,
-      description: linger.effect.description,
-      roundsLeft: linger.effect.rounds,
-      powerBonus: linger.effect.powerBonus ?? 0,
-      perRound: linger.effect.perRound ?? {},
-    })
-  }
 
   if (d.phase === 'lead') {
     d.phase = 'respond'
@@ -183,35 +133,18 @@ function playCard(state: GameState, side: Side, uid: number): GameState {
   return d
 }
 
+/** Both cards apply in full, lingering effects tick, and the day ends. */
 function resolveRound(d: GameState): void {
   const devCard = d.table.dev!
   const mgrCard = d.table.mgr!
-  const devDef = cardDef(devCard)
-  const mgrDef = cardDef(mgrCard)
-  const devPower = effectivePower(d, 'dev', devCard)
-  const mgrPower = effectivePower(d, 'mgr', mgrCard)
 
-  let winner: Side | null = devPower > mgrPower ? 'dev' : mgrPower > devPower ? 'mgr' : null
-  if (!winner) {
-    const devTies = !!ability(devDef, 'winsTies')
-    const mgrTies = !!ability(mgrDef, 'winsTies')
-    if (devTies && !mgrTies) winner = 'dev'
-    else if (mgrTies && !devTies) winner = 'mgr'
-  }
-
-  // The winner's card lands in full (half if the loser shields); the loser's lands at half.
-  const factor: Record<Side, number> = { dev: 0.5, mgr: 0.5 }
-  if (winner) {
-    const loserDef = winner === 'dev' ? mgrDef : devDef
-    factor[winner] = ability(loserDef, 'shieldOnLoss') ? 0.5 : 1
-  }
   const delta: Required<Impact> = { backlog: 0, debt: 0, days: 0 }
-  addImpact(delta, scaleImpact(devDef.impact, factor.dev))
-  addImpact(delta, scaleImpact(mgrDef.impact, factor.mgr))
+  addImpact(delta, cardDef(devCard).impact)
+  addImpact(delta, cardDef(mgrCard).impact)
 
-  // Lingering effects tick at the end of the round.
+  // Lingering effects tick at the end of the round. (No card creates one yet.)
   for (const e of d.effects) {
-    addImpact(delta, scaleImpact(e.perRound, 1))
+    addImpact(delta, full(e.perRound))
     e.roundsLeft -= 1
   }
   d.effects = d.effects.filter((e) => e.roundsLeft > 0)
@@ -222,19 +155,13 @@ function resolveRound(d: GameState): void {
 
   const sp = d.sprint
   const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`)
-  const parts = [winner === 'dev' ? 'You win the round.' : winner === 'mgr' ? 'The manager wins the round.' : 'Tie: both cards land at half.']
-  parts.push(`Backlog ${sp.backlog} points (${signed(delta.backlog)}), tech debt ${sp.debt}% (${signed(delta.debt)}), ${sp.daysLeft} ${sp.daysLeft === 1 ? 'day' : 'days'} left.`)
-
   const record: RoundRecord = {
     round: d.round,
     leader: d.leader,
     dev: devCard,
     mgr: mgrCard,
-    devPower,
-    mgrPower,
-    winner,
     delta,
-    summary: parts.join(' '),
+    summary: `Backlog ${sp.backlog} points (${signed(delta.backlog)}), tech debt ${sp.debt}% (${signed(delta.debt)}), ${sp.daysLeft} ${sp.daysLeft === 1 ? 'day' : 'days'} left.`,
   }
   d.history.unshift(record)
   d.lastRound = record

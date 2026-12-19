@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react'
-import { ability, cardDef } from '../game/engine'
-import type { ActiveEffect, Impact } from '../game/types'
+import { cardDef } from '../game/engine'
+import type { ActiveEffect, CardDef } from '../game/types'
+import { describeImpact } from '../lib/impact'
 import type { PeekTarget } from '../lib/peek'
+import { showBack } from './Card'
 
 interface CardPreviewProps {
   target: PeekTarget
@@ -16,7 +18,8 @@ export function CardPreview({ target, pinned, canPlay, effects, onPlay, onClose 
   const def = cardDef(target.card)
   const closeRef = useRef<HTMLButtonElement>(null)
   const live = effects.find((e) => e.sourceUid === target.card.uid)
-  const linger = ability(def, 'lingering')?.effect
+  const category = typeof def.data.category === 'string' ? def.data.category.toUpperCase() : ''
+  const later = notInPlayYet(def)
 
   useEffect(() => {
     if (!pinned) return
@@ -29,13 +32,7 @@ export function CardPreview({ target, pinned, canPlay, effects, onPlay, onClose 
   }, [pinned, onClose])
 
   const owner = target.side === 'dev' ? 'YOUR CARD' : 'MANAGER’S CARD'
-  let note = ''
-  if (target.source === 'hand') note = target.power !== def.power ? `Played now: power ${target.power}` : ''
-  else if (target.record) {
-    const r = target.record
-    const outcome = r.winner === target.side ? 'won' : r.winner ? 'lost' : 'tied'
-    note = `Round ${r.round}: played at power ${target.power}, ${outcome}`
-  } else if (target.power !== def.power) note = `This round: power ${target.power}`
+  const note = target.record ? `Played on day ${target.record.round}` : ''
 
   return (
     <div
@@ -49,23 +46,21 @@ export function CardPreview({ target, pinned, canPlay, effects, onPlay, onClose 
         <header className="bigcard__top">
           <div className="bigcard__meta">
             <span>{target.source === 'history' ? `${owner} · PLAYED` : owner}</span>
-            <span className="bigcard__meta-muted">POWER</span>
+            <span className="bigcard__meta-muted">{category}</span>
           </div>
           <div className="bigcard__head">
             <h2 className="bigcard__title">{def.title}</h2>
-            <span className="bigcard__power">{def.power}</span>
           </div>
         </header>
         <div className="bigcard__art">
-          <img src={def.image} alt="" draggable={false} />
+          <img src={def.image} alt="" draggable={false} onError={showBack(target.side)} />
         </div>
         <footer className="bigcard__bottom">
           <p className="bigcard__text">{def.text}</p>
           <p className="bigcard__note bigcard__note--impact">{describeImpact(def.impact) || 'No effect on the sprint'}</p>
-          {linger && <p className="bigcard__note">For {linger.rounds} days: {linger.description}</p>}
           {note && <p className="bigcard__note">{note}</p>}
-          {live && <p className="bigcard__note bigcard__note--live">Still active · {live.roundsLeft} {live.roundsLeft === 1 ? 'round' : 'rounds'} left</p>}
-          <p className="bigcard__flavor">{def.flavor}</p>
+          {live && <p className="bigcard__note bigcard__note--live">Still active · {live.roundsLeft} {live.roundsLeft === 1 ? 'day' : 'days'} left</p>}
+          {later && <p className="bigcard__flavor">Not in the rules yet: {later}</p>}
         </footer>
       </article>
       {/* The buttons are always laid out, so pinning a hovered card doesn't move it; they only work once pinned. */}
@@ -83,12 +78,14 @@ export function CardPreview({ target, pinned, canPlay, effects, onPlay, onClose 
   )
 }
 
-/** "−14 backlog · +25% debt · −2 days": what a card does when it wins (half when it loses). */
-function describeImpact(impact: Impact): string {
-  const signed = (n: number) => (n > 0 ? `+${n}` : `−${Math.abs(n)}`)
+/** The parts of a card's JSON the rules don't use yet, so they're visible while playtesting. */
+function notInPlayYet(def: CardDef): string {
+  const d = def.data
   const parts: string[] = []
-  if (impact.backlog) parts.push(`${signed(impact.backlog)} backlog`)
-  if (impact.debt) parts.push(`${signed(impact.debt)}% debt`)
-  if (impact.days) parts.push(`${signed(impact.days)} ${Math.abs(impact.days) === 1 ? 'day' : 'days'}`)
+  const signed = (n: number) => (n > 0 ? `+${n}` : `−${Math.abs(n)}`)
+  if (typeof d.action === 'string' && d.action !== 'One Time') parts.push(d.action)
+  if (typeof d.burnout === 'number') parts.push(`${signed(d.burnout)} burnout`)
+  if (typeof d.milestones === 'number') parts.push(`${signed(d.milestones)} milestones`)
+  if (typeof d.storyPoints === 'number') parts.push(`${d.storyPoints} story ${d.storyPoints === 1 ? 'point' : 'points'}`)
   return parts.join(' · ')
 }

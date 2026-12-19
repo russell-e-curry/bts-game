@@ -1,4 +1,4 @@
-import { CARD_BACKS } from '../game/cards'
+import { CARD_BACKS } from '../game/catalog'
 import type { CardInstance } from '../game/types'
 import { Deck } from './Deck'
 import { MenuIcon } from './icons'

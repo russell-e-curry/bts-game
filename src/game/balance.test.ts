@@ -2,23 +2,22 @@
  * Balance check: plays thousands of games against the manager AI and prints how they end.
  * Skipped in `npm test`; run it with `npm run sim` after changing card numbers.
  *   random  you play a random card each round
- *   smart   you respond with the cheapest card that wins, and lead with your strongest
+ *   smart   you play the card that burns the most backlog without pushing tech debt to 100%
  */
 import { it } from 'vitest'
-import { createGame, reducer, whoseTurn, effectivePower } from './engine'
+import { MAX_DEBT, cardDef, createGame, reducer, whoseTurn } from './engine'
 import { chooseManagerCard } from './ai'
-import type { GameState } from './types'
+import type { CardInstance, GameState } from './types'
 
 type Strat = (s: GameState, r: () => number) => number
 const random: Strat = (s, r) => s.players.dev.hand[Math.floor(r() * s.players.dev.hand.length)].uid
-// "Sensible" player: respond with the cheapest winning card, else the weakest; lead with the strongest.
+// "Sensible" player: burn as much backlog as possible without pushing tech debt to 100%.
 const smart: Strat = (s) => {
-  const hand = [...s.players.dev.hand].sort((a, b) => effectivePower(s, 'dev', a) - effectivePower(s, 'dev', b))
-  if (s.phase === 'respond' && s.table.mgr) {
-    const t = effectivePower(s, 'mgr', s.table.mgr)
-    return (hand.find((c) => effectivePower(s, 'dev', c) > t) ?? hand[0]).uid
+  const score = (c: CardInstance) => {
+    const { backlog, debt } = cardDef(c).impact
+    return s.sprint.debt + debt >= MAX_DEBT ? 1000 : backlog + debt * 0.5
   }
-  return hand[hand.length - 1].uid
+  return [...s.players.dev.hand].sort((a, b) => score(a) - score(b))[0].uid
 }
 
 function run(strat: Strat, n: number) {

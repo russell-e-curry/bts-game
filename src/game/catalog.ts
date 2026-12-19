@@ -1,0 +1,80 @@
+import type { CardDef, Side } from './types'
+
+/**
+ * Every card comes from a JSON file in src/content/cards/:
+ *   player/<name>.json   your cards
+ *   manager/<name>.json  the manager's cards
+ * Its art is public/cards/<same folder>/<same name>.webp. Drop a new JSON file in a folder and the
+ * card is in that side's deck; there is no list to update.
+ *
+ * Fields the game uses:
+ *   title        shown above the art (required)
+ *   description  shown below the art (required)
+ *   backlog      change to the backlog when played: negative burns points, positive adds scope
+ *   techDebt     change to tech debt (percentage points) when played
+ *   days         change to the days left in the sprint when played
+ * Any other field (category, action, burnout, milestones, storyPoints, target, …) is kept on the
+ * card for later rules but has no effect yet.
+ *
+ * A card whose title still starts with "TODO" is left out of the decks.
+ */
+export interface CardJson {
+  title: string
+  description: string
+  backlog?: number
+  techDebt?: number
+  days?: number
+  [field: string]: unknown
+}
+
+const FILES = import.meta.glob<CardJson>('../content/cards/*/*.json', { eager: true, import: 'default' })
+
+const FOLDERS: Record<string, Side> = { player: 'dev', manager: 'mgr' }
+
+function toCard(path: string, json: CardJson): CardDef | null {
+  const match = path.match(/content\/cards\/([^/]+)\/([^/]+)\.json$/)
+  const side = match && FOLDERS[match[1]]
+  if (!match || !side) throw new Error(`${path}: card files go in src/content/cards/player or src/content/cards/manager`)
+  const [, folder, name] = match
+  const id = `${folder}/${name}`
+
+  if (typeof json.title !== 'string' || typeof json.description !== 'string') {
+    throw new Error(`src/content/cards/${id}.json needs a "title" and a "description"`)
+  }
+  if (json.title.trim().toUpperCase().startsWith('TODO')) return null
+
+  const number = (field: 'backlog' | 'techDebt' | 'days') => {
+    const value = json[field]
+    if (value === undefined) return 0
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      throw new Error(`src/content/cards/${id}.json: "${field}" should be a number`)
+    }
+    return value
+  }
+
+  return {
+    id,
+    side,
+    title: json.title,
+    text: json.description,
+    image: `/cards/${folder}/${name}.webp`,
+    impact: { backlog: number('backlog'), debt: number('techDebt'), days: number('days') },
+    data: json,
+  }
+}
+
+export const CARDS: Record<string, CardDef> = {}
+export const DECKS: Record<Side, string[]> = { dev: [], mgr: [] }
+
+for (const [path, json] of Object.entries(FILES).sort(([a], [b]) => a.localeCompare(b))) {
+  const card = toCard(path, json)
+  if (!card) continue
+  CARDS[card.id] = card
+  DECKS[card.side].push(card.id) // one copy of each card
+}
+
+/** Card backs: shown for draw piles, the manager's hand, and art that hasn't been made yet. */
+export const CARD_BACKS: Record<Side, string> = {
+  dev: '/cards/pc-player-back-image.webp',
+  mgr: '/cards/mc-manager-back-image.webp',
+}

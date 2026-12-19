@@ -1,7 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import { HAND_SIZE, SPRINT_DAYS, START_BACKLOG, createGame, effectivePower, reducer, whoseTurn } from './engine'
+import { CARDS, DECKS } from './catalog'
+import { HAND_SIZE, MAX_DEBT, SPRINT_DAYS, START_BACKLOG, createGame, reducer, whoseTurn } from './engine'
 import { chooseManagerCard } from './ai'
-import type { GameState, Side } from './types'
+import type { GameState, Impact, Side } from './types'
+
+// The real cards come from JSON and change as they're written, so these tests use cards of their own.
+function testCard(id: string, side: Side, impact: Impact) {
+  CARDS[id] = {
+    id, side, title: id, text: '', image: '',
+    impact: { backlog: impact.backlog ?? 0, debt: impact.debt ?? 0, days: impact.days ?? 0 },
+    data: {},
+  }
+}
+testCard('test/burn', 'dev', { backlog: -8, debt: 10 })
+testCard('test/cleanup', 'dev', { debt: -20 })
+testCard('test/ship', 'dev', { backlog: -500 })
+testCard('test/scope', 'mgr', { backlog: 3 })
+testCard('test/rush', 'mgr', { debt: 60 })
+testCard('test/deadline', 'mgr', { days: -2 })
 
 /** Replace both hands with specific cards so a round plays out predictably. */
 function rig(s: GameState, dev: string[], mgr: string[]): GameState {
@@ -12,11 +28,52 @@ function rig(s: GameState, dev: string[], mgr: string[]): GameState {
   }
   return d
 }
+const withSprint = (s: GameState, sprint: Partial<GameState['sprint']>): GameState => ({ ...s, sprint: { ...s.sprint, ...sprint } })
 
 const devPlay = (s: GameState, defId: string) =>
   reducer(s, { type: 'play', side: 'dev', uid: s.players.dev.hand.find((c) => c.defId === defId)!.uid })
 const mgrPlay = (s: GameState, defId: string) =>
   reducer(s, { type: 'play', side: 'mgr', uid: s.players.mgr.hand.find((c) => c.defId === defId)!.uid })
+
+/** Play a whole game with the first card in your hand each time. */
+function playOut(seed: number): GameState {
+  let s = createGame(seed)
+  for (let i = 0; i < 500 && s.phase !== 'over'; i++) {
+    if (whoseTurn(s) === 'dev') s = reducer(s, { type: 'play', side: 'dev', uid: s.players.dev.hand[0].uid })
+    else if (whoseTurn(s) === 'mgr') s = reducer(s, { type: 'managerMove' })
+    else s = reducer(s, { type: 'nextRound' })
+  }
+  return s
+}
+
+describe('decks', () => {
+  it('builds each side’s deck from its folder, one of each finished card', () => {
+    for (const side of ['dev', 'mgr'] as const) {
+      expect(DECKS[side].length).toBeGreaterThan(HAND_SIZE)
+      expect(new Set(DECKS[side]).size).toBe(DECKS[side].length)
+      for (const id of DECKS[side]) {
+        expect(CARDS[id].side).toBe(side)
+        expect(id.startsWith(side === 'dev' ? 'player/' : 'manager/')).toBe(true)
+        expect(CARDS[id].title.toUpperCase().startsWith('TODO')).toBe(false)
+      }
+    }
+  })
+
+  it('reshuffles the discard pile when the draw pile runs out', () => {
+    let s = rig(createGame(7), ['test/burn'], ['test/scope'])
+    const total = (side: Side) => {
+      const p = s.players[side]
+      return p.hand.length + p.drawPile.length + p.discard.length + (s.table[side] ? 1 : 0)
+    }
+    const before = total('dev')
+    // Everything left in your deck goes to the discard pile, so drawing has to reshuffle it.
+    s = { ...s, players: { ...s.players, dev: { ...s.players.dev, discard: [...s.players.dev.drawPile], drawPile: [] } } }
+    s = reducer(mgrPlay(devPlay(s, 'test/burn'), 'test/scope'), { type: 'nextRound' })
+    expect(s.players.dev.hand).toHaveLength(HAND_SIZE)
+    expect(s.players.dev.discard).toHaveLength(0)
+    expect(total('dev')).toBe(before)
+  })
+})
 
 describe('setup', () => {
   it('deals a full hand to each side and lets you lead first', () => {
@@ -29,155 +86,87 @@ describe('setup', () => {
 
   it('is reproducible from a seed', () => {
     expect(createGame(42)).toEqual(createGame(42))
+    expect(playOut(42)).toEqual(playOut(42))
   })
 })
 
 describe('turn order', () => {
   it('ignores plays out of turn', () => {
     const s = createGame(1)
-    const after = reducer(s, { type: 'play', side: 'mgr', uid: s.players.mgr.hand[0].uid })
-    expect(after).toBe(s)
+    expect(reducer(s, { type: 'play', side: 'mgr', uid: s.players.mgr.hand[0].uid })).toBe(s)
   })
 
-  it('alternates who leads each round', () => {
-    let s = rig(createGame(1), ['refactor'], ['synergy'])
-    s = devPlay(s, 'refactor')
+  it('alternates who leads each day', () => {
+    let s = rig(createGame(1), ['test/burn'], ['test/scope'])
+    s = devPlay(s, 'test/burn')
     expect(whoseTurn(s)).toBe('mgr')
-    s = mgrPlay(s, 'synergy')
+    s = mgrPlay(s, 'test/scope')
     expect(s.phase).toBe('result')
     s = reducer(s, { type: 'nextRound' })
-    expect(s.leader).toBe('mgr')
     expect(whoseTurn(s)).toBe('mgr')
     expect(s.players.dev.hand).toHaveLength(HAND_SIZE)
   })
 })
 
-/** Set the sprint to a known state. */
-const withSprint = (s: GameState, sprint: Partial<GameState['sprint']>): GameState => ({ ...s, sprint: { ...s.sprint, ...sprint } })
-
-describe('resolving a round', () => {
-  it('lands the winner in full and the loser at half, and uses up a day', () => {
-    // Refactor (6: backlog −4, debt −20) beats Synergy (5: backlog +2, debt +10).
-    let s = withSprint(rig(createGame(1), ['refactor'], ['synergy']), { debt: 20 }) // under 25%: no power penalty
-    s = mgrPlay(devPlay(s, 'refactor'), 'synergy')
-    expect(s.lastRound?.winner).toBe('dev')
-    // −4 + 1 (half of +2) = −3 backlog; −20 + 10 (added debt always lands in full) = −10 debt.
-    expect(s.lastRound?.delta).toEqual({ backlog: -3, debt: -10, days: 0 })
-    expect(s.sprint).toEqual({ backlog: START_BACKLOG - 3, debt: 10, daysLeft: SPRINT_DAYS - 1 })
+describe('resolving a day', () => {
+  it('applies both cards in full and uses up a day', () => {
+    let s = withSprint(rig(createGame(1), ['test/burn'], ['test/scope']), { debt: 5 })
+    s = mgrPlay(devPlay(s, 'test/burn'), 'test/scope')
+    expect(s.lastRound?.delta).toEqual({ backlog: -8 + 3, debt: 10, days: 0 })
+    expect(s.sprint).toEqual({ backlog: START_BACKLOG - 5, debt: 15, daysLeft: SPRINT_DAYS - 1 })
   })
 
-  it('gives the +3 bonus only to the card played second', () => {
-    let s = rig(createGame(1), ['refactor'], ['pmle']) // 6 vs 6+3
-    s = devPlay(s, 'refactor')
-    expect(effectivePower(s, 'mgr', s.players.mgr.hand[0])).toBe(9)
-    s = mgrPlay(s, 'pmle')
-    expect(s.lastRound?.winner).toBe('mgr')
+  it('keeps tech debt between 0 and 100%', () => {
+    let s = withSprint(rig(createGame(1), ['test/cleanup'], ['test/scope']), { debt: 5 })
+    s = mgrPlay(devPlay(s, 'test/cleanup'), 'test/scope')
+    expect(s.sprint.debt).toBe(0)
   })
 
-  it('halves the winner when the losing card shields', () => {
-    // Works on My Machine (3: backlog −7, shield) loses to Moves the Deadline (7: days −2).
-    let s = rig(createGame(1), ['wom'], ['deadline'])
-    s = mgrPlay(devPlay(s, 'wom'), 'deadline')
-    expect(s.lastRound?.winner).toBe('mgr')
-    expect(s.lastRound?.delta).toEqual({ backlog: -3, debt: 0, days: -1 })
-    expect(s.sprint.daysLeft).toBe(SPRINT_DAYS - 2) // the shielded card's day, plus the day itself
-  })
-
-  it('breaks ties with “wins ties”', () => {
-    let s = rig(createGame(1), ['est'], ['synergy']) // 5 vs 5
-    s = mgrPlay(devPlay(s, 'est'), 'synergy')
-    expect(s.lastRound?.winner).toBe('dev')
-  })
-
-  it('takes 1 power off your cards for every 25% tech debt', () => {
-    const s = withSprint(rig(createGame(1), ['refactor'], ['synergy']), { debt: 55 })
-    expect(effectivePower(s, 'dev', s.players.dev.hand[0])).toBe(6 - 2)
-    expect(effectivePower(s, 'mgr', s.players.mgr.hand[0])).toBe(5)
-  })
-})
-
-describe('lingering effects', () => {
-  it('adds power for three rounds, then expires', () => {
-    let s = rig(createGame(1), ['tests'], ['synergy'])
-    s = devPlay(s, 'tests')
-    expect(s.effects).toHaveLength(1)
-    expect(effectivePower(s, 'dev', s.table.dev!)).toBe(4) // 3 + 1 from itself
-    s = mgrPlay(s, 'synergy')
-    expect(s.effects[0].roundsLeft).toBe(2)
-    for (let i = 0; i < 2; i++) {
-      s = rig(reducer(s, { type: 'nextRound' }), ['so'], ['qq'])
-      s = whoseTurn(s) === 'dev'
-        ? reducer(devPlay(s, 'so'), { type: 'managerMove' })
-        : devPlay(reducer(s, { type: 'managerMove' }), 'so')
-      expect(s.phase).toBe('result')
-    }
-    expect(s.effects).toHaveLength(0)
-  })
-
-  it('changes the sprint at the end of each round', () => {
-    // Status meetings: +2 backlog each day. Works on My Machine still burns its half.
-    let s = rig(createGame(1), ['wom'], ['status'])
-    s = mgrPlay(devPlay(s, 'wom'), 'status') // 3 vs 2: you win
-    expect(s.lastRound?.delta.backlog).toBe(-7 + 0 + 2) // your −7 in full, half of +1, the meeting
+  it('applies changes to the days left', () => {
+    let s = rig(createGame(1), ['test/burn'], ['test/deadline'])
+    s = mgrPlay(devPlay(s, 'test/burn'), 'test/deadline')
+    expect(s.sprint.daysLeft).toBe(SPRINT_DAYS - 2 - 1)
   })
 })
 
 describe('ending the sprint', () => {
   it('ships when the backlog reaches 0', () => {
-    let s = withSprint(rig(createGame(1), ['phones'], ['qq']), { backlog: 3 })
-    s = mgrPlay(devPlay(s, 'phones'), 'qq')
+    let s = rig(createGame(1), ['test/ship'], ['test/scope'])
+    s = mgrPlay(devPlay(s, 'test/ship'), 'test/scope')
     expect(s.phase).toBe('over')
     expect(s.ending).toBe('shipped')
     expect(s.winner).toBe('dev')
   })
 
   it('goes down when tech debt reaches 100%, even on the day you ship', () => {
-    let s = withSprint(rig(createGame(1), ['force'], ['qq']), { backlog: 3, debt: 80 })
-    s = mgrPlay(devPlay(s, 'force'), 'qq')
-    expect(s.sprint.debt).toBe(100)
+    let s = withSprint(rig(createGame(1), ['test/ship'], ['test/rush']), { debt: MAX_DEBT - 50 })
+    s = mgrPlay(devPlay(s, 'test/ship'), 'test/rush')
+    expect(s.sprint.debt).toBe(MAX_DEBT)
     expect(s.ending).toBe('outage')
     expect(s.winner).toBe('mgr')
   })
 
   it('misses the deadline when the days run out', () => {
-    let s = withSprint(rig(createGame(1), ['wom'], ['qq']), { daysLeft: 1 })
-    s = mgrPlay(devPlay(s, 'wom'), 'qq')
+    let s = withSprint(rig(createGame(1), ['test/burn'], ['test/scope']), { daysLeft: 1 })
+    s = mgrPlay(devPlay(s, 'test/burn'), 'test/scope')
     expect(s.ending).toBe('deadline')
     expect(s.winner).toBe('mgr')
   })
-})
 
-describe('decks', () => {
-  it('reshuffles the discard pile when the draw pile runs out', () => {
-    let s = createGame(7)
-    for (let i = 0; i < 30 && s.phase !== 'over'; i++) {
-      if (whoseTurn(s) === 'dev') s = reducer(s, { type: 'play', side: 'dev', uid: s.players.dev.hand[0].uid })
-      else if (whoseTurn(s) === 'mgr') s = reducer(s, { type: 'managerMove' })
-      else s = reducer(s, { type: 'nextRound' })
+  it('always ends when played out with the real cards', () => {
+    for (const seed of [1, 2, 3, 123]) {
+      const s = playOut(seed)
+      expect(s.phase).toBe('over')
+      expect(s.ending).not.toBeNull()
     }
-    const p = s.players.dev
-    const total = p.hand.length + p.drawPile.length + p.discard.length + (s.table.dev ? 1 : 0)
-    expect(total).toBe(15)
-  })
-
-  it('always ends with a winner when played out', () => {
-    let s = createGame(123)
-    for (let i = 0; i < 500 && s.phase !== 'over'; i++) {
-      if (whoseTurn(s) === 'dev') s = reducer(s, { type: 'play', side: 'dev', uid: s.players.dev.hand[0].uid })
-      else if (whoseTurn(s) === 'mgr') s = reducer(s, { type: 'managerMove' })
-      else s = reducer(s, { type: 'nextRound' })
-    }
-    expect(s.phase).toBe('over')
-    expect(s.winner).not.toBeNull()
-    expect(s.ending).not.toBeNull()
   })
 })
 
 describe('manager AI', () => {
-  it('responds with the weakest card that still wins', () => {
-    let s = rig(createGame(1), ['refactor'], ['deadline', 'synergy', 'reorg', 'qq']) // needs > 6
-    s = devPlay(s, 'refactor')
-    // qq played second is 3+3 = 6 (tie, loses), deadline 7 wins and is weaker than reorg 8
-    expect(chooseManagerCard(s)?.defId).toBe('deadline')
+  it('plays a card from his hand, the same one every time for the same game', () => {
+    const s = createGame(5)
+    const pick = chooseManagerCard({ ...s, phase: 'respond' })
+    expect(s.players.mgr.hand).toContainEqual(pick)
+    expect(chooseManagerCard({ ...s, phase: 'respond' })).toEqual(pick)
   })
 })

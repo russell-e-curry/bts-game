@@ -20,43 +20,19 @@ export interface Sprint {
   daysLeft: number
 }
 
-/** A lasting effect a card leaves behind for a number of rounds. */
-export interface EffectTemplate {
-  name: string
-  /** Rounds it lasts, counting the round the card is played in. */
-  rounds: number
-  /** Added to the owner's card power while active. */
-  powerBonus?: number
-  /** Applied to the sprint at the end of each round while active. */
-  perRound?: Impact
-  /** Short description shown on chips and previews. */
-  description: string
-}
-
-export type Ability =
-  | { kind: 'bonusIfSecond'; amount: number }
-  | { kind: 'winsTies' }
-  /** If this card loses, the winning card only has half its effect. */
-  | { kind: 'shieldOnLoss' }
-  | { kind: 'lingering'; effect: EffectTemplate }
-
-export type AbilityKind = Ability['kind']
-
 export interface CardDef {
+  /** "<folder>/<file name>", e.g. "player/pc-coding-adderall". */
   id: string
   side: Side
   title: string
-  power: number
-  /** Rules text, written from the player's point of view. */
+  /** The card's description, shown below the art. */
   text: string
-  flavor: string
-  /** What the card does to the sprint: in full if it wins the round, half if it loses or ties. Debt it adds always lands in full. */
-  impact: Impact
-  /** URL of the card art (public/cards/...). Landscape images work best; they're cropped to fit. */
+  /** What the card does to the sprint when played. */
+  impact: Required<Impact>
+  /** URL of the card art (public/cards/...). If the file is missing, the card back is shown instead. */
   image: string
-  abilities: Ability[]
-  /** How many copies go in the deck. */
-  copies: number
+  /** Everything in the card's JSON file, including fields the rules don't use yet. */
+  data: Record<string, unknown>
 }
 
 export interface CardInstance {
@@ -72,7 +48,7 @@ export interface ActiveEffect {
   name: string
   description: string
   roundsLeft: number
-  powerBonus: number
+  /** Applied to the sprint at the end of each round while active. */
   perRound: Impact
 }
 
@@ -89,9 +65,6 @@ export interface RoundRecord {
   leader: Side
   dev: CardInstance
   mgr: CardInstance
-  devPower: number
-  mgrPower: number
-  winner: Side | null
   /** Net change to the sprint this round, lingering effects included. */
   delta: Required<Impact>
   summary: string

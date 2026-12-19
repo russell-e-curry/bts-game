@@ -1,34 +1,14 @@
-import { ability, cardDef, effectivePower } from './engine'
+import { rand } from './rng'
 import type { CardInstance, GameState } from './types'
 
 /**
- * The manager's strategy. Deliberately simple and predictable so it is easy to tune:
- * - Responding: play the weakest card that still wins. If nothing wins,
- *   throw a card that shields him (halving your win), otherwise sacrifice his weakest card.
- * - Leading: start a lingering effect if he has one that isn't running yet,
- *   otherwise play a middle-of-the-road card and keep his best for later.
+ * The manager's strategy: for now, a random card from his hand.
+ * The pick is worked out from the game's seed and the day, so the same game always plays the same way,
+ * and choosing doesn't move the game's own random sequence (the deck shuffles stay the same).
  */
 export function chooseManagerCard(s: GameState): CardInstance | null {
   const hand = s.players.mgr.hand
   if (hand.length === 0) return null
-
-  const byPower = [...hand].sort((a, b) => cardDef(a).power - cardDef(b).power)
-
-  const devCard = s.table.dev
-  if (s.phase === 'respond' && devCard) {
-    const target = effectivePower(s, 'dev', devCard)
-    const devWinsTies = !!ability(cardDef(devCard), 'winsTies')
-    const winner = byPower.find((c) => {
-      const p = effectivePower(s, 'mgr', c)
-      return p > target || (p === target && !!ability(cardDef(c), 'winsTies') && !devWinsTies)
-    })
-    if (winner) return winner
-    return byPower.find((c) => ability(cardDef(c), 'shieldOnLoss')) ?? byPower[0]
-  }
-
-  const linger = byPower.find(
-    (c) => ability(cardDef(c), 'lingering') && !s.effects.some((e) => e.owner === 'mgr' && e.name === ability(cardDef(c), 'lingering')!.effect.name),
-  )
-  if (linger) return linger
-  return byPower[Math.floor(byPower.length / 2)]
+  const [value] = rand((s.seed ^ Math.imul(s.round, 0x9e3779b1)) | 0)
+  return hand[Math.floor(value * hand.length)]
 }

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { effectivePower, whoseTurn } from '../game/engine'
+import { whoseTurn } from '../game/engine'
 import type { GameState, Side } from '../game/types'
 import { tableKey, type BindPeek, type PeekKey } from '../lib/peek'
 import { Card } from './Card'
@@ -20,7 +20,6 @@ export function Table({ state, bindPeek, peekKey, glow, children }: TableProps) 
 
   const slot = (side: Side) => {
     const card = state.table[side]
-    const power = card ? (result ? result[`${side}Power`] : effectivePower(state, side, card)) : 0
     return (
       <div className="slot">
         {card ? (
@@ -29,7 +28,6 @@ export function Table({ state, bindPeek, peekKey, glow, children }: TableProps) 
             card={card}
             side={side}
             variant="table"
-            power={power}
             lifted={peekKey === tableKey(side)}
             // Your card drops in; the manager's flips over from his hand (see useManagerFlip).
             className={side === 'mgr' ? undefined : glow ? 'landed is-glowing' : 'landed'}

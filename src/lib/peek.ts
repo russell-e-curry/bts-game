@@ -1,5 +1,4 @@
 import { useCallback, useRef, useState } from 'react'
-import { effectivePower } from '../game/engine'
 import type { CardInstance, GameState, RoundRecord, Side } from '../game/types'
 
 /**
@@ -14,7 +13,6 @@ export interface PeekTarget {
   card: CardInstance
   side: Side
   source: 'hand' | 'table' | 'history'
-  power: number
   record?: RoundRecord
 }
 
@@ -26,18 +24,18 @@ export function resolvePeek(s: GameState, key: PeekKey): PeekTarget | null {
   const [kind, a, b] = key.split(':')
   if (kind === 'hand') {
     const card = s.players.dev.hand.find((c) => c.uid === Number(a))
-    return card ? { card, side: 'dev', source: 'hand', power: effectivePower(s, 'dev', card) } : null
+    return card ? { card, side: 'dev', source: 'hand' } : null
   }
   if (kind === 'table') {
     const side = a as Side
     const card = s.table[side]
-    return card ? { card, side, source: 'table', power: s.lastRound ? s.lastRound[`${side}Power`] : effectivePower(s, side, card) } : null
+    return card ? { card, side, source: 'table' } : null
   }
   if (kind === 'hist') {
     const record = s.history.find((r) => r.round === Number(a))
     if (!record) return null
     const side = b as Side
-    return { card: record[side], side, source: 'history', power: record[`${side}Power`], record }
+    return { card: record[side], side, source: 'history', record }
   }
   return null
 }

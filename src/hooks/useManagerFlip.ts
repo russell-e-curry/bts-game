@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
-import { CARD_BACKS } from '../game/cards'
+import { CARD_BACKS } from '../game/catalog'
 import type { GameState } from '../game/types'
 
 /** How long the manager's card takes to lift out of his hand, flip and land. */
