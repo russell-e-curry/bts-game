@@ -64,7 +64,7 @@ export default function App() {
       <div className="upper">
         {/* Title kept for screen readers and the browser tab; the screen goes straight to the game. */}
         <h1 className="sr-only">Beat the Sprint</h1>
-        <ManagerRow hand={state.players.mgr.hand} deckCount={state.players.mgr.drawPile.length} onMenu={() => setMenuOpen(true)} />
+        <ManagerRow hand={state.players.mgr.hand} onMenu={() => setMenuOpen(true)} />
         <div className="board">
           <SprintBar sprint={state.sprint} lastRound={state.lastRound} />
           <Table state={state} bindPeek={bind} peekKey={peekKey} glow={outro?.stage === 'glow'}>
