@@ -117,48 +117,35 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 
 /* ---------- Sprint bar (between the manager's row and the table) ---------- */
 
+/* Three columns, each just a name and a value. */
 .sprint {
-  flex: none; margin: var(--gap-y) 12px 0; padding: 10px 12px; background: var(--surface);
-  border: 1px solid var(--line); border-radius: 14px; display: flex; flex-direction: column; gap: 8px;
+  flex: none; margin: var(--gap-y) 12px 0; padding: 7px 12px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 12px;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
 }
-.sprint__cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.stat { position: relative; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.stat { position: relative; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .stat__label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-.stat__value { font-family: var(--mono); font-size: 18px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+.stat__value { font-family: var(--mono); font-size: 17px; font-weight: 700; line-height: 1.15; white-space: nowrap; }
 .stat__value small { font-size: 11px; font-weight: 400; color: var(--muted); }
-.stat__sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.stat__bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
-.stat__fill { height: 100%; border-radius: 3px; transition: width 0.4s ease, background-color 0.4s; }
-.stat__fill--backlog { background: var(--dev); }
-.stat__fill--debt { background: #a3aab6; }
 /* Debt gets louder as it gets dangerous: amber from 50%, red from 75%. */
-.stat.is-warn .stat__value--debt, .stat.is-warn .stat__sub--debt { color: #fbbf24; }
-.stat.is-warn .stat__fill--debt { background: #fbbf24; }
-.stat.is-danger .stat__value--debt, .stat.is-danger .stat__sub--debt { color: #f87171; }
-.stat.is-danger .stat__fill--debt { background: #f87171; }
-.pips { display: flex; gap: 3px; height: 6px; }
-.pip { flex: 1; border-radius: 2px; background: var(--line); }
-.pip.is-left { background: var(--text); }
+.stat.is-warn .stat__value--debt { color: #fbbf24; }
+.stat.is-danger .stat__value--debt { color: #f87171; }
 
-/* A round's change floats up out of its column and fades. */
+/* A round's change rises a little in its column, on the label row, and fades (staying inside the bar). */
 @keyframes delta-rise {
-  0% { opacity: 0; transform: translateY(6px); }
+  0% { opacity: 0; transform: translateY(8px); }
   15% { opacity: 1; transform: translateY(0); }
   75% { opacity: 1; }
-  100% { opacity: 0; transform: translateY(-22px); }
+  100% { opacity: 0; transform: translateY(-6px); }
 }
 .delta {
-  position: absolute; right: 0; top: 10px; padding: 1px 6px; border-radius: 6px;
+  position: absolute; right: 0; top: 2px; padding: 1px 6px; border-radius: 6px;
   font-family: var(--mono); font-size: 13px; font-weight: 700; background: var(--bg);
   pointer-events: none; animation: delta-rise 1.8s ease-out forwards;
 }
 .delta--good { color: #4ade80; }
 .delta--bad { color: #f87171; }
 
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { font-family: var(--mono); font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid; }
-.chip--dev { color: var(--dev); border-color: var(--dev-line); background: #10232e; }
-.chip--mgr { color: var(--mgr); border-color: var(--mgr-line); background: #1f1712; }
 
 /* ---------- Table ---------- */
 /*
@@ -320,10 +307,11 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 
 /* ---------- Full-card preview ---------- */
 
-/* Fills the table (history and slots) and covers it. The card grows into the space; its art takes what's left. */
+/* Covers everything above your hand (the manager's row, the meters and the table). The card grows into the space; its art takes what's left. */
 .peek {
-  position: absolute; inset: 0; z-index: 40; padding: 10px; border-radius: inherit;
-  background: var(--table);
+  position: absolute; inset: 0; z-index: 40;
+  padding: calc(var(--gap-y) + env(safe-area-inset-top)) 12px 8px;
+  background: var(--bg);
   display: flex; flex-direction: column; align-items: center; gap: 10px;
   container-type: size;
 }
@@ -334,8 +322,8 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
   width: 100%; max-width: 420px; flex: 1 1 auto; min-height: 0; padding: 14px; border-radius: 16px; border: 2px solid;
   display: flex; flex-direction: column; gap: 10px;
 }
-/* Short tables (small phones in Safari): tighter card, no flavor line. */
-@container (max-height: 380px) {
+/* Short screens (small phones in Safari): tighter card, no flavor line. */
+@container (max-height: 420px) {
   .bigcard { padding: 10px 12px; gap: 6px; }
   .bigcard__power { font-size: 28px; }
   .bigcard__flavor { display: none; }
@@ -389,7 +377,7 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 /* ---------- Short phones (iPhone SE and friends) ---------- */
 
 @media (prefers-reduced-motion: reduce) {
-  .card--hand, .stat__fill { transition: none; }
+  .card--hand { transition: none; }
   .delta { animation-duration: 0.01s; animation-delay: 1.5s; opacity: 1; }
   .landed { animation: none; }
   .card.is-glowing { animation: none; box-shadow: 0 0 18px 4px rgba(56, 189, 248, 0.6); }

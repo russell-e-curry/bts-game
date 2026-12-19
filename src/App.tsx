@@ -65,12 +65,13 @@ export default function App() {
         {/* Title kept for screen readers and the browser tab; the screen goes straight to the game. */}
         <h1 className="sr-only">Beat the Sprint</h1>
         <ManagerRow hand={state.players.mgr.hand} deckCount={state.players.mgr.drawPile.length} onMenu={() => setMenuOpen(true)} />
-        <SprintBar sprint={state.sprint} day={state.round} lastRound={state.lastRound} effects={state.effects} />
-        {/* Hovering a card previews it over the history and slots; a tap or click pins it there with its buttons. */}
-        <Table state={state} bindPeek={bind} peekKey={peekKey} glow={outro?.stage === 'glow'} overlay={preview}>
+        <SprintBar sprint={state.sprint} lastRound={state.lastRound} />
+        <Table state={state} bindPeek={bind} peekKey={peekKey} glow={outro?.stage === 'glow'}>
           <History history={state.history} effects={state.effects} bindPeek={bind} peekKey={peekKey} onDragStart={close} pendingRound={pendingRound} />
         </Table>
 
+        {/* Hovering a card previews it over everything above your hand; a tap or click pins it there with its buttons. */}
+        {preview}
       </div>
 
       <Hand state={state} bindPeek={bind} peekKey={peekKey} />

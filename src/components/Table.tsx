@@ -12,11 +12,9 @@ interface TableProps {
   glow: boolean
   /** The history strip, shown to the left of the two slots. */
   children?: ReactNode
-  /** The full-size card preview, laid over the history and slots. */
-  overlay?: ReactNode
 }
 
-export function Table({ state, bindPeek, peekKey, glow, children, overlay }: TableProps) {
+export function Table({ state, bindPeek, peekKey, glow, children }: TableProps) {
   const turn = whoseTurn(state)
   const result = state.lastRound
 
@@ -57,7 +55,6 @@ export function Table({ state, bindPeek, peekKey, glow, children, overlay }: Tab
       </div>
       {/* The round's outcome isn't shown as text; screen readers still hear it. */}
       <span className="sr-only" aria-live="polite">{result ? result.summary : ''}</span>
-      {overlay}
     </main>
   )
 }
