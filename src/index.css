@@ -69,6 +69,8 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
   .app { width: 400px; height: var(--app-h); border-radius: 28px; border: 1px solid var(--line); }
 }
 .upper { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+/* The meters and the table: everything between the manager's row and your hand. Card previews cover this. */
+.board { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
 .topbar {
   display: flex; align-items: center; gap: 8px;
@@ -307,10 +309,10 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 
 /* ---------- Full-card preview ---------- */
 
-/* Covers everything above your hand (the manager's row, the meters and the table). The card grows into the space; its art takes what's left. */
+/* Covers the meters and the table: everything between the manager's row and your hand. The card grows into the space; its art takes what's left. */
 .peek {
   position: absolute; inset: 0; z-index: 40;
-  padding: calc(var(--gap-y) + env(safe-area-inset-top)) 12px 8px;
+  padding: var(--gap-y) 12px 8px;
   background: var(--bg);
   display: flex; flex-direction: column; align-items: center; gap: 10px;
   container-type: size;
