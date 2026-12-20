@@ -291,6 +291,9 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
   padding: 0 12px 10px;
   container-type: size;
 }
+/* Faded while one of your cards is open, so the preview's buttons are easy to see. */
+.hand { transition: opacity 0.2s, filter 0.2s; }
+.hand.is-dimmed { opacity: 0.3; filter: saturate(0.4); }
 /* Short hand cards show title and art only (tap a card to read it). */
 @container (max-height: 150px) { .card--hand .card__bottom { display: none; } }
 
