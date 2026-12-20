@@ -56,6 +56,8 @@ export interface PlayerState {
   hand: CardInstance[]
   drawPile: CardInstance[]
   discard: CardInstance[]
+  /** Whether this side has used its one discard (trash a card from hand, draw a new one) today. */
+  discardedToday: boolean
 }
 
 export type Phase = 'lead' | 'respond' | 'result' | 'over'
@@ -90,6 +92,8 @@ export interface GameState {
 
 export type Action =
   | { type: 'play'; side: Side; uid: number }
+  /** Trash a card from your hand and draw a new one: once a day, on your turn, without using your play. */
+  | { type: 'discard'; side: Side; uid: number }
   | { type: 'managerMove' }
   | { type: 'nextRound' }
   | { type: 'restart'; seed: number }

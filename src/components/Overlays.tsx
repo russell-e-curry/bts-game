@@ -70,6 +70,7 @@ export function Menu({ onClose, onNewGame }: MenuProps) {
           <li>Both cards apply in full. Each one changes the backlog and tech debt by the amounts shown on it.</li>
           <li>Your cards mostly burn backlog and pay down tech debt. The manager’s mostly add scope and pile on debt.</li>
           <li>If tech debt reaches 100%, production goes down and you lose.</li>
+          <li>Once a day, on your turn, you can trash a card from your hand and draw a new one. It doesn’t use up your play.</li>
           <li>Clear the backlog before the sprint runs out of days. Tap any card to see exactly what it does.</li>
         </ul>
         <div className="sheet__actions">

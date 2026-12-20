@@ -4,17 +4,21 @@ import type { ActiveEffect, CardDef } from '../game/types'
 import { describeImpact } from '../lib/impact'
 import type { PeekTarget } from '../lib/peek'
 import { showBack } from './Card'
+import { TrashIcon } from './icons'
 
 interface CardPreviewProps {
   target: PeekTarget
   pinned: boolean
   canPlay: boolean
+  /** Whether the trash button shows: your move, and today's discard not used yet. */
+  canDiscard: boolean
   effects: ActiveEffect[]
   onPlay: () => void
+  onDiscard: () => void
   onClose: () => void
 }
 
-export function CardPreview({ target, pinned, canPlay, effects, onPlay, onClose }: CardPreviewProps) {
+export function CardPreview({ target, pinned, canPlay, canDiscard, effects, onPlay, onDiscard, onClose }: CardPreviewProps) {
   const def = cardDef(target.card)
   const closeRef = useRef<HTMLButtonElement>(null)
   const live = effects.find((e) => e.sourceUid === target.card.uid)
@@ -63,11 +67,16 @@ export function CardPreview({ target, pinned, canPlay, effects, onPlay, onClose 
           {later && <p className="bigcard__flavor">Not in the rules yet: {later}</p>}
         </footer>
       </article>
-      {/* Close (and Play, for a card in your hand you can play now). Table and history cards get a dark panel for it. */}
+      {/* On a dark panel under the card: Close, plus Discard and Play for a card in your hand when it's your move. */}
       <div className="peek__actions" aria-hidden={pinned ? undefined : true}>
         <button ref={closeRef} type="button" className="btn btn--ghost" onClick={onClose} tabIndex={pinned ? undefined : -1}>
           Close
         </button>
+        {canDiscard && (
+          <button type="button" className="btn btn--ghost btn--icon" onClick={onDiscard} aria-label="Discard this card and draw a new one" title="Discard and draw a new card (once a day)">
+            <TrashIcon />
+          </button>
+        )}
         {canPlay && (
           <button type="button" className="btn btn--dev btn--wide" onClick={onPlay} tabIndex={pinned ? undefined : -1}>
             Play card

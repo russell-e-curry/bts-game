@@ -93,8 +93,8 @@ export function createGame(seed: number): GameState {
     leader: 'dev',
     phase: 'lead',
     players: {
-      dev: { hand: [], drawPile: [], discard: [] },
-      mgr: { hand: [], drawPile: [], discard: [] },
+      dev: { hand: [], drawPile: [], discard: [], discardedToday: false },
+      mgr: { hand: [], drawPile: [], discard: [], discardedToday: false },
     },
     sprint: { backlog: START_BACKLOG, debt: 0, daysLeft: SPRINT_DAYS },
     table: { dev: null, mgr: null },
@@ -168,6 +168,21 @@ function resolveRound(d: GameState): void {
   if (!checkGameOver(d)) d.phase = 'result'
 }
 
+/** Trash a card from hand and draw a replacement. Once a day, on your own turn; it doesn't use your play. */
+function discardCard(state: GameState, side: Side, uid: number): GameState {
+  if (whoseTurn(state) !== side || state.players[side].discardedToday) return state
+  const idx = state.players[side].hand.findIndex((c) => c.uid === uid)
+  if (idx < 0) return state
+  const d = structuredClone(state)
+  const p = d.players[side]
+  const [card] = p.hand.splice(idx, 1)
+  // Draw before the trashed card goes on the discard pile, so it can't come straight back.
+  drawUpTo(d, side, HAND_SIZE)
+  p.discard.push(card)
+  p.discardedToday = true
+  return d
+}
+
 function nextRound(state: GameState): GameState {
   if (state.phase !== 'result') return state
   const d = structuredClone(state)
@@ -178,6 +193,8 @@ function nextRound(state: GameState): GameState {
   }
   d.round += 1
   d.leader = other(d.leader)
+  d.players.dev.discardedToday = false
+  d.players.mgr.discardedToday = false
   d.phase = 'lead'
   d.lastRound = null
   drawUpTo(d, 'dev', HAND_SIZE)
@@ -189,6 +206,8 @@ export function reducer(state: GameState, action: Action): GameState {
   switch (action.type) {
     case 'play':
       return playCard(state, action.side, action.uid)
+    case 'discard':
+      return discardCard(state, action.side, action.uid)
     case 'managerMove': {
       if (whoseTurn(state) !== 'mgr') return state
       const card = chooseManagerCard(state)

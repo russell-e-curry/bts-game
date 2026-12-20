@@ -14,7 +14,7 @@ import { useRoundOutro } from './hooks/useRoundOutro'
 import { resolvePeek, usePeek } from './lib/peek'
 
 export default function App() {
-  const { state, play, nextRound, restart } = useGame()
+  const { state, play, discard, nextRound, restart } = useGame()
   const { peek, bind, close } = usePeek()
   const [menuOpen, setMenuOpen] = useState(false)
   const [adBusy, setAdBusy] = useState(false)
@@ -27,6 +27,11 @@ export default function App() {
     if (target?.source === 'hand') play(target.card.uid)
     close()
   }, [target, play, close])
+  // Trash the open card and draw a new one; the preview closes since that card is gone.
+  const discardPeeked = useCallback(() => {
+    if (target?.source === 'hand') discard(target.card.uid)
+    close()
+  }, [target, discard, close])
 
   const onNextRound = useCallback(() => {
     close()
@@ -53,8 +58,10 @@ export default function App() {
       target={target}
       pinned={peek!.pinned}
       canPlay={target.source === 'hand' && myMove}
+      canDiscard={target.source === 'hand' && myMove && !state.players.dev.discardedToday}
       effects={state.effects}
       onPlay={playPeeked}
+      onDiscard={discardPeeked}
       onClose={close}
     />
   )

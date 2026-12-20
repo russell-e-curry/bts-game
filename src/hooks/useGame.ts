@@ -16,8 +16,9 @@ export function useGame() {
   }, [state])
 
   const play = useCallback((uid: number) => dispatch({ type: 'play', side: 'dev', uid }), [])
+  const discard = useCallback((uid: number) => dispatch({ type: 'discard', side: 'dev', uid }), [])
   const nextRound = useCallback(() => dispatch({ type: 'nextRound' }), [])
   const restart = useCallback(() => dispatch({ type: 'restart', seed: randomSeed() }), [])
 
-  return { state, play, nextRound, restart }
+  return { state, play, discard, nextRound, restart }
 }

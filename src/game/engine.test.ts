@@ -108,6 +108,31 @@ describe('turn order', () => {
   })
 })
 
+describe('discarding', () => {
+  it('trashes a card and draws a new one, without using your play', () => {
+    let s = createGame(3)
+    const card = s.players.dev.hand[0]
+    const drawPile = s.players.dev.drawPile.length
+    s = reducer(s, { type: 'discard', side: 'dev', uid: card.uid })
+    expect(s.players.dev.hand).toHaveLength(HAND_SIZE)
+    expect(s.players.dev.hand).not.toContainEqual(card)
+    expect(s.players.dev.discard).toContainEqual(card)
+    expect(s.players.dev.drawPile).toHaveLength(drawPile - 1)
+    expect(whoseTurn(s)).toBe('dev') // still your move
+  })
+
+  it('allows one discard a day, only on your turn', () => {
+    let s = createGame(3)
+    s = reducer(s, { type: 'discard', side: 'dev', uid: s.players.dev.hand[0].uid })
+    expect(reducer(s, { type: 'discard', side: 'dev', uid: s.players.dev.hand[0].uid })).toBe(s)
+    s = reducer(s, { type: 'play', side: 'dev', uid: s.players.dev.hand[0].uid })
+    expect(whoseTurn(s)).toBe('mgr')
+    expect(reducer(s, { type: 'discard', side: 'dev', uid: s.players.dev.hand[0].uid })).toBe(s)
+    s = reducer(reducer(s, { type: 'managerMove' }), { type: 'nextRound' })
+    if (s.phase !== 'over') expect(s.players.dev.discardedToday).toBe(false)
+  })
+})
+
 describe('resolving a day', () => {
   it('applies both cards in full and uses up a day', () => {
     let s = withSprint(rig(createGame(1), ['test/burn'], ['test/scope']), { debt: 5 })

@@ -310,7 +310,7 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
  * be wider than the screen, is it limited by the width instead.
  */
 .peek > * {
-  --peek-actions: 52px;
+  --peek-actions: 68px;
   --peek-h: min(calc(100cqh - var(--peek-actions) - 10px), calc((100cqw - 16px) * 5 / 3));
   --peek-w: calc(var(--peek-h) * 3 / 5);
 }
@@ -349,14 +349,15 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .bigcard__note--impact { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); }
 .bigcard__flavor { margin: 2px 0 0; font-size: 12px; line-height: 1.4; color: var(--muted); font-style: italic; }
 .peek__actions { flex: none; display: flex; gap: 10px; width: var(--peek-w); height: var(--peek-actions); }
-/* Cards from the table or history: Close sits on its own dark-gray panel under the card, so it stands out. */
-.peek--played > * { --peek-actions: 68px; }
-.peek--played .peek__actions {
+/* The buttons sit on their own dark-gray panel under the card, so they stand out from the game behind. */
+.peek .peek__actions {
   padding: 8px; border-radius: 14px; background: #1f242c; border: 1px solid #343b47;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
 }
-.peek__actions .btn { flex: 1; }
+.peek__actions .btn { flex: 1; min-width: 0; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
 .peek__actions .btn--wide { flex: 1.4; }
+/* The trash button: square, icon only. */
+.peek__actions .btn--icon { flex: 0 0 auto; aspect-ratio: 1; padding: 0; display: flex; align-items: center; justify-content: center; }
 
 /* ---------- Overlays ---------- */
 
