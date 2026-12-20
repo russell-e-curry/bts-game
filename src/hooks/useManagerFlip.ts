@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import { CARD_BACKS } from '../game/catalog'
+import { cloneAsShown } from '../lib/ghost'
 import type { GameState } from '../game/types'
 
 /** How long the manager's card takes to lift out of his hand, flip and land. */
@@ -32,7 +33,8 @@ export function useManagerFlip(state: GameState) {
     Object.assign(ghost.style, { left: `${to.left}px`, top: `${to.top}px`, width: `${to.width}px`, height: `${to.height}px` })
     const inner = document.createElement('div')
     inner.className = 'flip__inner'
-    const face = target.cloneNode(true) as HTMLElement
+    // Exactly the size and layout of the card in his slot, so nothing jumps when it lands.
+    const face = cloneAsShown(target)
     face.removeAttribute('data-table-card')
     face.classList.remove('landed')
     face.classList.add('flip__face')

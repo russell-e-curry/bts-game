@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { GameState } from '../game/types'
+import { cloneAsShown } from '../lib/ghost'
 
 /** Time for the second card's drop-in animation to finish (matches .landed in index.css). */
 export const LAND_MS = 250
@@ -64,7 +65,7 @@ export function useRoundOutro(state: GameState, onNextRound: () => void): Outro 
         const a = from.getBoundingClientRect()
         const b = to.getBoundingClientRect()
 
-        const ghost = from.cloneNode(true) as HTMLElement
+        const ghost = cloneAsShown(from)
         ghost.classList.remove('landed', 'is-glowing')
         ghost.removeAttribute('data-table-card')
         ghost.setAttribute('aria-hidden', 'true')
