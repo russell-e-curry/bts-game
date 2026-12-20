@@ -228,7 +228,12 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
   0%, 100% { box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.5), 0 0 10px 1px rgba(250, 204, 21, 0.45); }
   50% { box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.8), 0 0 18px 4px rgba(250, 204, 21, 0.7); }
 }
-.card.card.is-active { border-color: #facc15; animation: active-glow 2.4s ease-in-out infinite; }
+.card.card.is-active { border-color: #facc15; animation: active-glow var(--glow-dur, 2.4s) ease-in-out var(--glow-delay, 0s) infinite; }
+/* Each card's pulse speed and starting point are set on the card (see glowTiming in Card.tsx), so two never pulse in step. */
+/* A character you've just played still drops in; it glows yellow instead of the usual blue round-end glow. */
+.card.card.is-active.landed, .card.card.is-active.landed.is-glowing {
+  animation: drop 0.25s ease-out, active-glow var(--glow-dur, 2.4s) ease-in-out var(--glow-delay, 0s) infinite;
+}
 
 .card--hand { width: var(--hand-w); height: var(--hand-h); transition: transform 0.15s ease, border-color 0.15s; }
 .card--hand + .card--hand { margin-left: -22px; }
@@ -390,7 +395,7 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .card--hand { transition: none; }
-  .card.card.is-active { animation: none; box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.8), 0 0 14px 3px rgba(250, 204, 21, 0.6); }
+  .card.card.is-active, .card.card.is-active.landed, .card.card.is-active.landed.is-glowing { animation: none; box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.8), 0 0 14px 3px rgba(250, 204, 21, 0.6); }
   .delta { animation-duration: 0.01s; animation-delay: 1.5s; opacity: 1; }
   .landed { animation: none; }
   .card.is-glowing { animation: none; box-shadow: 0 0 18px 4px rgba(56, 189, 248, 0.6); }
