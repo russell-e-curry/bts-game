@@ -63,7 +63,16 @@ export function CardPreview({ target, pinned, canPlay, canDiscard, effects, onPl
           <p className="bigcard__text">{def.text}</p>
           <p className="bigcard__note bigcard__note--impact">{describeImpact(def.impact) || 'No effect on the sprint'}</p>
           {note && <p className="bigcard__note">{note}</p>}
-          {live && <p className="bigcard__note bigcard__note--live">Still active · {live.roundsLeft} {live.roundsLeft === 1 ? 'day' : 'days'} left</p>}
+          {def.character && (
+            <p className="bigcard__note bigcard__note--live">
+              {live || target.source === 'table'
+                ? 'Character on the board · repeats every day'
+                : target.source === 'hand'
+                  ? 'Character · stays on the board and repeats every day'
+                  : 'Character · no longer on the board'}
+            </p>
+          )}
+          {!def.character && live && <p className="bigcard__note bigcard__note--live">Still active{live.roundsLeft !== null ? ` · ${live.roundsLeft} ${live.roundsLeft === 1 ? 'day' : 'days'} left` : ''}</p>}
           {later && <p className="bigcard__flavor">Not in the rules yet: {later}</p>}
         </footer>
       </article>
@@ -92,7 +101,7 @@ function notInPlayYet(def: CardDef): string {
   const d = def.data
   const parts: string[] = []
   const signed = (n: number) => (n > 0 ? `+${n}` : `−${Math.abs(n)}`)
-  if (typeof d.action === 'string' && d.action !== 'One Time') parts.push(d.action)
+  if (typeof d.action === 'string' && d.action !== 'One Time' && d.action !== 'Character') parts.push(d.action)
   if (typeof d.burnout === 'number') parts.push(`${signed(d.burnout)} burnout`)
   if (typeof d.milestones === 'number') parts.push(`${signed(d.milestones)} milestones`)
   if (typeof d.storyPoints === 'number') parts.push(`${d.storyPoints} story ${d.storyPoints === 1 ? 'point' : 'points'}`)

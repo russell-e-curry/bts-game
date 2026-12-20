@@ -13,7 +13,8 @@ import type { CardDef, Side } from './types'
  *   backlog      change to the backlog when played: negative burns points, positive adds scope
  *   techDebt     change to tech debt (percentage points) when played
  *   days         change to the days left in the sprint when played
- * Any other field (category, action, burnout, milestones, storyPoints, target, …) is kept on the
+ *   action       "Character": the card stays on the board once played, and its changes repeat every day
+ * Any other field (category, other actions, burnout, milestones, storyPoints, target, …) is kept on the
  * card for later rules but has no effect yet.
  *
  * A card whose title still starts with "TODO" is left out of the decks.
@@ -59,6 +60,7 @@ function toCard(path: string, json: CardJson): CardDef | null {
     text: json.description,
     image: `/cards/${folder}/${name}.webp`,
     impact: { backlog: number('backlog'), debt: number('techDebt'), days: number('days') },
+    character: json.action === 'Character',
     data: json,
   }
 }

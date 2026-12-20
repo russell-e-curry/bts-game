@@ -133,7 +133,7 @@ function playCard(state: GameState, side: Side, uid: number): GameState {
   return d
 }
 
-/** Both cards apply in full, lingering effects tick, and the day ends. */
+/** Both cards apply in full, characters on the board repeat their changes, and the day ends. */
 function resolveRound(d: GameState): void {
   const devCard = d.table.dev!
   const mgrCard = d.table.mgr!
@@ -142,13 +142,28 @@ function resolveRound(d: GameState): void {
   addImpact(delta, cardDef(devCard).impact)
   addImpact(delta, cardDef(mgrCard).impact)
 
-  // Lingering effects tick at the end of the round. (No card creates one yet.)
+  // Effects already on the board (characters played on earlier days) tick at the end of the round.
   for (const e of d.effects) {
     addImpact(delta, full(e.perRound))
-    e.roundsLeft -= 1
+    if (e.roundsLeft !== null) e.roundsLeft -= 1
   }
-  d.effects = d.effects.filter((e) => e.roundsLeft > 0)
+  d.effects = d.effects.filter((e) => e.roundsLeft === null || e.roundsLeft > 0)
   applyImpact(d, delta)
+
+  // A character played today joins the board: from tomorrow its changes repeat every day.
+  for (const [side, card] of [['dev', devCard], ['mgr', mgrCard]] as const) {
+    const def = cardDef(card)
+    if (!def.character) continue
+    d.effects.push({
+      uid: d.nextUid++,
+      owner: side,
+      sourceUid: card.uid,
+      name: def.title,
+      description: 'Repeats every day while on the board',
+      roundsLeft: null,
+      perRound: def.impact,
+    })
+  }
 
   // The day is over.
   d.sprint.daysLeft = Math.max(0, d.sprint.daysLeft - 1)
@@ -188,7 +203,9 @@ function nextRound(state: GameState): GameState {
   const d = structuredClone(state)
   for (const side of ['dev', 'mgr'] as const) {
     const card = d.table[side]
-    if (card) d.players[side].discard.push(card)
+    // A character stays on the board instead of going back into the deck.
+    const onBoard = card && d.effects.some((e) => e.sourceUid === card.uid)
+    if (card && !onBoard) d.players[side].discard.push(card)
     d.table[side] = null
   }
   d.round += 1

@@ -5,10 +5,11 @@ import { chooseManagerCard } from './ai'
 import type { GameState, Impact, Side } from './types'
 
 // The real cards come from JSON and change as they're written, so these tests use cards of their own.
-function testCard(id: string, side: Side, impact: Impact) {
+function testCard(id: string, side: Side, impact: Impact, character = false) {
   CARDS[id] = {
     id, side, title: id, text: '', image: '',
     impact: { backlog: impact.backlog ?? 0, debt: impact.debt ?? 0, days: impact.days ?? 0 },
+    character,
     data: {},
   }
 }
@@ -18,6 +19,8 @@ testCard('test/ship', 'dev', { backlog: -500 })
 testCard('test/scope', 'mgr', { backlog: 3 })
 testCard('test/rush', 'mgr', { debt: 60 })
 testCard('test/deadline', 'mgr', { days: -2 })
+testCard('test/intern', 'dev', { backlog: -5, debt: -5 }, true)
+testCard('test/nephew', 'mgr', { backlog: 10 }, true)
 
 /** Replace both hands with specific cards so a round plays out predictably. */
 function rig(s: GameState, dev: string[], mgr: string[]): GameState {
@@ -151,6 +154,41 @@ describe('resolving a day', () => {
     let s = rig(createGame(1), ['test/burn'], ['test/deadline'])
     s = mgrPlay(devPlay(s, 'test/burn'), 'test/deadline')
     expect(s.sprint.daysLeft).toBe(SPRINT_DAYS - 2 - 1)
+  })
+})
+
+describe('characters', () => {
+  /** Play one more day with harmless cards. */
+  const quietDay = (s: GameState) => {
+    s = rig(reducer(s, { type: 'nextRound' }), ['test/cleanup'], ['test/scope'])
+    return whoseTurn(s) === 'dev' ? mgrPlay(devPlay(s, 'test/cleanup'), 'test/scope') : devPlay(mgrPlay(s, 'test/scope'), 'test/cleanup')
+  }
+
+  it('apply once when played, then repeat every later day while on the board', () => {
+    let s = withSprint(rig(createGame(1), ['test/intern'], ['test/nephew']), { debt: 50 })
+    s = mgrPlay(devPlay(s, 'test/intern'), 'test/nephew')
+    expect(s.lastRound?.delta).toEqual({ backlog: -5 + 10, debt: -5, days: 0 })
+    expect(s.effects.map((e) => e.name).sort()).toEqual(['test/intern', 'test/nephew'])
+    s = quietDay(s)
+    // The day's cards (cleanup −20% debt, scope +3) plus both characters again.
+    expect(s.lastRound?.delta).toEqual({ backlog: 3 - 5 + 10, debt: -20 - 5, days: 0 })
+    s = quietDay(s)
+    expect(s.lastRound?.delta).toEqual({ backlog: 3 - 5 + 10, debt: -20 - 5, days: 0 })
+  })
+
+  it('stay on the board instead of going back into the deck', () => {
+    let s = rig(createGame(1), ['test/intern'], ['test/scope'])
+    const intern = s.players.dev.hand[0]
+    s = reducer(mgrPlay(devPlay(s, 'test/intern'), 'test/scope'), { type: 'nextRound' })
+    expect(s.players.dev.discard).not.toContainEqual(intern)
+    expect(s.players.dev.drawPile).not.toContainEqual(intern)
+    expect(s.effects.find((e) => e.sourceUid === intern.uid)?.roundsLeft).toBeNull()
+  })
+
+  it('ordinary cards don’t stay on the board', () => {
+    let s = rig(createGame(1), ['test/burn'], ['test/scope'])
+    s = mgrPlay(devPlay(s, 'test/burn'), 'test/scope')
+    expect(s.effects).toHaveLength(0)
   })
 })
 

@@ -31,6 +31,11 @@ export interface CardDef {
   impact: Required<Impact>
   /** URL of the card art (public/cards/...). If the file is missing, the card back is shown instead. */
   image: string
+  /**
+   * A character (JSON "action": "Character"): once played it stays on the board, and its backlog and
+   * tech debt changes repeat at the end of every later day while it's there.
+   */
+  character: boolean
   /** Everything in the card's JSON file, including fields the rules don't use yet. */
   data: Record<string, unknown>
 }
@@ -47,7 +52,8 @@ export interface ActiveEffect {
   sourceUid: number
   name: string
   description: string
-  roundsLeft: number
+  /** Rounds left, or null for an effect that lasts until something removes it (a character on the board). */
+  roundsLeft: number | null
   /** Applied to the sprint at the end of each round while active. */
   perRound: Impact
 }
