@@ -21,7 +21,7 @@ const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: r
 
 export function History({ history, effects, bindPeek, peekKey, onDragStart, pendingRound }: HistoryProps) {
   const rounds = useMemo(() => [...history].reverse(), [history])
-  const { ref, isDragging, handlers } = useDragScroll<HTMLOListElement>(onDragStart)
+  const { ref, handlers } = useDragScroll<HTMLOListElement>(onDragStart)
 
   // Keep the newest round in view: scroll to the right end whenever a round is added
   // (and back to the start when a new game clears the history).
@@ -46,10 +46,6 @@ export function History({ history, effects, bindPeek, peekKey, onDragStart, pend
         data-hist-card={`${r.round}:${side}`}
         label={`Round ${r.round}, ${side === 'dev' ? 'you' : 'the manager'} played ${cardDef(card).title}${live ? ', still active' : ''}`}
         {...peek}
-        // While dragging the strip, cards passing under the pointer shouldn't pop up.
-        onMouseEnter={() => {
-          if (!isDragging()) peek.onMouseEnter?.()
-        }}
       />
     )
   }

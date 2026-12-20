@@ -314,11 +314,9 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
   --peek-h: min(calc(100cqh - var(--peek-actions) - 10px), calc((100cqw - 16px) * 5 / 3));
   --peek-w: calc(var(--peek-h) * 3 / 5);
 }
-.peek--hover { pointer-events: none; }
 /* A card from your hand opens over the game without dimming it. (The overlay still catches taps, so Close or Play is the way out.) */
 .peek--hand { background: transparent; }
 /* Hovering: the buttons hold their place but stay dim until the card is pinned. */
-.peek--hover .peek__actions { opacity: 0.35; }
 .bigcard {
   flex: none; width: var(--peek-w); height: var(--peek-h); padding: 14px; border-radius: 18px; border: 2px solid;
   display: flex; flex-direction: column; gap: 10px;
@@ -350,7 +348,13 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 /* The card's numbers sit at the bottom of the card, under any spare space. */
 .bigcard__note--impact { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); }
 .bigcard__flavor { margin: 2px 0 0; font-size: 12px; line-height: 1.4; color: var(--muted); font-style: italic; }
-.peek__actions { flex: none; display: flex; gap: 10px; width: var(--peek-w); height: var(--peek-actions); transition: opacity 0.15s; }
+.peek__actions { flex: none; display: flex; gap: 10px; width: var(--peek-w); height: var(--peek-actions); }
+/* Cards from the table or history: Close sits on its own dark-gray panel under the card, so it stands out. */
+.peek--played > * { --peek-actions: 68px; }
+.peek--played .peek__actions {
+  padding: 8px; border-radius: 14px; background: #1f242c; border: 1px solid #343b47;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
 .peek__actions .btn { flex: 1; }
 .peek__actions .btn--wide { flex: 1.4; }
 

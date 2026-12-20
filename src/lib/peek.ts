@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 import type { CardInstance, GameState, RoundRecord, Side } from '../game/types'
 
 /**
@@ -46,33 +46,18 @@ export interface PeekState {
   pinned: boolean
 }
 
-/** How long hover previews stay off after a pinned card closes. */
-const HOVER_QUIET_MS = 500
-
-/** Hover shows a card while the pointer is on it; a tap or click pins it open. */
+/** A tap or click opens a card; it stays open until Close (or Play) is pressed. Hovering does nothing. */
 export function usePeek() {
   const [peek, setPeek] = useState<PeekState | null>(null)
-  // When a pinned card closes (Close or Play), the card that lands under the pointer shouldn't pop open by itself.
-  const closedAt = useRef(0)
 
-  const bind = useCallback((key: PeekKey) => {
-    // Opening a card pins it; another card can't be opened until it's closed with Close (or Play).
-    const onClick = () => setPeek((p) => (p?.pinned ? p : { key, pinned: true }))
-    // Cards in your hand only open on a tap or click. Table and history cards also preview on hover.
-    if (key.startsWith('hand:')) return { onClick }
-    return {
-      onMouseEnter: () => {
-        if (Date.now() - closedAt.current < HOVER_QUIET_MS) return
-        setPeek((p) => (p?.pinned ? p : { key, pinned: false }))
-      },
-      onMouseLeave: () => setPeek((p) => (p?.pinned ? p : null)),
-      onClick,
-    }
-  }, [])
-  const close = useCallback(() => {
-    closedAt.current = Date.now()
-    setPeek(null)
-  }, [])
+  const bind = useCallback(
+    (key: PeekKey) => ({
+      // Another card can't be opened until the open one is closed.
+      onClick: () => setPeek((p) => p ?? { key, pinned: true }),
+    }),
+    [],
+  )
+  const close = useCallback(() => setPeek(null), [])
 
   return { peek, bind, close }
 }

@@ -36,7 +36,7 @@ export function CardPreview({ target, pinned, canPlay, effects, onPlay, onClose 
 
   return (
     <div
-      className={`peek ${pinned ? 'peek--pinned' : 'peek--hover'} ${target.source === 'hand' ? 'peek--hand' : ''}`}
+      className={`peek ${target.source === 'hand' ? 'peek--hand' : 'peek--played'}`}
       role={pinned ? 'dialog' : undefined}
       aria-modal={pinned || undefined}
       aria-label={pinned ? def.title : undefined}
@@ -63,7 +63,7 @@ export function CardPreview({ target, pinned, canPlay, effects, onPlay, onClose 
           {later && <p className="bigcard__flavor">Not in the rules yet: {later}</p>}
         </footer>
       </article>
-      {/* The buttons are always laid out, so pinning a hovered card doesn't move it; they only work once pinned. */}
+      {/* Close (and Play, for a card in your hand you can play now). Table and history cards get a dark panel for it. */}
       <div className="peek__actions" aria-hidden={pinned ? undefined : true}>
         <button ref={closeRef} type="button" className="btn btn--ghost" onClick={onClose} tabIndex={pinned ? undefined : -1}>
           Close
