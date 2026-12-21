@@ -9,7 +9,7 @@ interface CardProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   side: Side
   variant: 'hand' | 'table' | 'mini'
   lifted?: boolean
-  /** A character on the board: glows yellow because its changes repeat every day. */
+  /** A character on the board (shown in the history): glows, because its changes repeat every day. */
   live?: boolean
   label?: string
 }
@@ -29,6 +29,7 @@ export function Card({ card, side, variant, lifted, live, label, className, styl
     `card--${variant}`,
     `card--${side}`,
     lifted && 'is-lifted',
+    def.character && 'is-character',
     live && 'is-active',
     className,
   ].filter(Boolean).join(' ')

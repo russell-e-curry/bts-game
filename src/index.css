@@ -228,12 +228,11 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
   0%, 100% { box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.5), 0 0 10px 1px rgba(250, 204, 21, 0.45); }
   50% { box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.8), 0 0 18px 4px rgba(250, 204, 21, 0.7); }
 }
-.card.card.is-active { border-color: #facc15; animation: active-glow var(--glow-dur, 2.4s) ease-in-out var(--glow-delay, 0s) infinite; }
-/* Each card's pulse speed and starting point are set on the card (see glowTiming in Card.tsx), so two never pulse in step. */
-/* A character you've just played still drops in; it glows yellow instead of the usual blue round-end glow. */
-.card.card.is-active.landed, .card.card.is-active.landed.is-glowing {
-  animation: drop 0.25s ease-out, active-glow var(--glow-dur, 2.4s) ease-in-out var(--glow-delay, 0s) infinite;
-}
+/* Character cards always have a gold outline: in your hand, on the table, in the history and in previews. */
+.card.card.is-character, .bigcard.bigcard--character { border-color: #facc15; }
+/* Once on the board (in the history) they also glow. Each card's pulse speed and starting point are set on
+   the card (see glowTiming in Card.tsx), so two never pulse in step. */
+.card.card.is-active { animation: active-glow var(--glow-dur, 2.4s) ease-in-out var(--glow-delay, 0s) infinite; }
 
 .card--hand { width: var(--hand-w); height: var(--hand-h); transition: transform 0.15s ease, border-color 0.15s; }
 .card--hand + .card--hand { margin-left: -22px; }
@@ -334,7 +333,6 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 /* Short screens (small phones in Safari): tighter card, no flavor line. */
 @container (max-height: 420px) {
   .bigcard { padding: 10px 12px; gap: 6px; }
-  .bigcard__flavor { display: none; }
 }
 .bigcard--dev { border-color: var(--dev); background: var(--dev-bg); --accent: var(--dev); }
 .bigcard--mgr { border-color: var(--mgr); background: var(--mgr-bg); --accent: var(--mgr); }
@@ -347,8 +345,6 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .bigcard__art img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .bigcard__bottom { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 6px; }
 .bigcard__text { flex: 0 1 auto; min-height: 0; overflow: hidden; margin: 0; font-size: 15px; line-height: 1.45; }
-.bigcard__note { margin: 0; font-family: var(--mono); font-size: 12px; color: var(--soft); }
-.bigcard__note--live { color: var(--live); }
 /* The card's numbers sit at the bottom of the card, under any spare space. */
 /* The card's numbers: one slim row pinned to the bottom of the card, under any spare space. */
 .bigcard__stats { flex: none; margin-top: auto; display: flex; gap: 6px; }
@@ -363,10 +359,6 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .stat-tile.is-bad { background: rgba(248, 113, 113, 0.07); border-color: rgba(248, 113, 113, 0.3); }
 .stat-tile.is-bad .stat-tile__value { color: #f87171; }
 .stat-tile.is-none .stat-tile__value { color: var(--muted); }
-/* Explanations under the numbers (characters, when it was played, rules still to come), when there are any. */
-.bigcard__notes { flex: none; display: flex; flex-direction: column; gap: 3px; }
-.bigcard__notes:empty { display: none; }
-.bigcard__flavor { margin: 2px 0 0; font-size: 12px; line-height: 1.4; color: var(--muted); font-style: italic; }
 .peek__actions { flex: none; display: flex; gap: 10px; width: var(--peek-w); height: var(--peek-actions); }
 /* The buttons sit on their own dark-gray panel under the card, so they stand out from the game behind. */
 .peek .peek__actions {
@@ -404,7 +396,7 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .card--hand { transition: none; }
-  .card.card.is-active, .card.card.is-active.landed, .card.card.is-active.landed.is-glowing { animation: none; box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.8), 0 0 14px 3px rgba(250, 204, 21, 0.6); }
+  .card.card.is-active { animation: none; box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.8), 0 0 14px 3px rgba(250, 204, 21, 0.6); }
   .delta { animation-duration: 0.01s; animation-delay: 1.5s; opacity: 1; }
   .landed { animation: none; }
   .card.is-glowing { animation: none; box-shadow: 0 0 18px 4px rgba(56, 189, 248, 0.6); }

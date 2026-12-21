@@ -59,7 +59,6 @@ export default function App() {
       pinned={peek!.pinned}
       canPlay={target.source === 'hand' && myMove}
       canDiscard={target.source === 'hand' && myMove && !state.players.dev.discardedToday}
-      effects={state.effects}
       onPlay={playPeeked}
       onDiscard={discardPeeked}
       onClose={close}

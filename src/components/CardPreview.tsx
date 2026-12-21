@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react'
 import { cardDef } from '../game/engine'
-import type { ActiveEffect, CardDef } from '../game/types'
 import { describeImpact } from '../lib/impact'
 import type { PeekTarget } from '../lib/peek'
 import { showBack } from './Card'
@@ -12,17 +11,14 @@ interface CardPreviewProps {
   canPlay: boolean
   /** Whether the trash button shows: your move, and today's discard not used yet. */
   canDiscard: boolean
-  effects: ActiveEffect[]
   onPlay: () => void
   onDiscard: () => void
   onClose: () => void
 }
 
-export function CardPreview({ target, pinned, canPlay, canDiscard, effects, onPlay, onDiscard, onClose }: CardPreviewProps) {
+export function CardPreview({ target, pinned, canPlay, canDiscard, onPlay, onDiscard, onClose }: CardPreviewProps) {
   const def = cardDef(target.card)
   const closeRef = useRef<HTMLButtonElement>(null)
-  const live = effects.find((e) => e.sourceUid === target.card.uid)
-  const later = notInPlayYet(def)
 
   useEffect(() => {
     if (!pinned) return
@@ -34,7 +30,6 @@ export function CardPreview({ target, pinned, canPlay, canDiscard, effects, onPl
     return () => window.removeEventListener('keydown', onKey)
   }, [pinned, onClose])
 
-  const note = target.record ? `Played on day ${target.record.round}` : ''
 
   return (
     <div
@@ -44,7 +39,7 @@ export function CardPreview({ target, pinned, canPlay, canDiscard, effects, onPl
       aria-label={pinned ? def.title : undefined}
       aria-hidden={pinned ? undefined : true}
     >
-      <article className={`bigcard bigcard--${target.side}`}>
+      <article className={`bigcard bigcard--${target.side} ${def.character ? 'bigcard--character' : ''}`}>
         {/* Just the title on top. (Card categories aren't part of the game for now.) */}
         <header className="bigcard__top">
           <h2 className="bigcard__title">{def.title}</h2>
@@ -54,25 +49,11 @@ export function CardPreview({ target, pinned, canPlay, canDiscard, effects, onPl
         </div>
         <footer className="bigcard__bottom">
           <p className="bigcard__text">{def.text}</p>
-          {/* What the card does, as tiles at the bottom of the card; explanations go underneath. */}
+          {/* What the card does, as one row at the bottom of the card. */}
           <div className="bigcard__stats" role="group" aria-label={`What this card does: ${describeImpact(def.impact) || 'no effect on the sprint'}${def.character ? ', every day' : ''}`}>
             <StatTile label="Backlog" value={def.impact.backlog} good={def.impact.backlog < 0} />
             <StatTile label="Tech debt" value={def.impact.debt} good={def.impact.debt < 0} />
             {def.impact.days !== 0 && <StatTile label="Sprint" value={def.impact.days} good={def.impact.days > 0} />}
-          </div>
-          <div className="bigcard__notes">
-          {note && <p className="bigcard__note">{note}</p>}
-          {def.character && (
-            <p className="bigcard__note bigcard__note--live">
-              {live || target.source === 'table'
-                ? 'Character on the board · repeats every day'
-                : target.source === 'hand'
-                  ? 'Character · stays on the board and repeats every day'
-                  : 'Character · no longer on the board'}
-            </p>
-          )}
-          {!def.character && live && <p className="bigcard__note bigcard__note--live">Still active{live.roundsLeft !== null ? ` · ${live.roundsLeft} ${live.roundsLeft === 1 ? 'day' : 'days'} left` : ''}</p>}
-          {later && <p className="bigcard__flavor">Not in the rules yet: {later}</p>}
           </div>
         </footer>
       </article>
@@ -94,18 +75,6 @@ export function CardPreview({ target, pinned, canPlay, canDiscard, effects, onPl
       </div>
     </div>
   )
-}
-
-/** The parts of a card's JSON the rules don't use yet, so they're visible while playtesting. */
-function notInPlayYet(def: CardDef): string {
-  const d = def.data
-  const parts: string[] = []
-  const signed = (n: number) => (n > 0 ? `+${n}` : `−${Math.abs(n)}`)
-  if (typeof d.action === 'string' && d.action !== 'One Time' && d.action !== 'Character') parts.push(d.action)
-  if (typeof d.burnout === 'number') parts.push(`${signed(d.burnout)} burnout`)
-  if (typeof d.milestones === 'number') parts.push(`${signed(d.milestones)} milestones`)
-  if (typeof d.storyPoints === 'number') parts.push(`${d.storyPoints} story ${d.storyPoints === 1 ? 'point' : 'points'}`)
-  return parts.join(' · ')
 }
 
 /** One of the card's numbers, on one line: a label, and the signed change in green (helps you), red (hurts you) or grey (none). */

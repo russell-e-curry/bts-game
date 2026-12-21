@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { cardDef, whoseTurn } from '../game/engine'
+import { whoseTurn } from '../game/engine'
 import type { GameState, Side } from '../game/types'
 import { tableKey, type BindPeek, type PeekKey } from '../lib/peek'
 import { Card } from './Card'
@@ -29,8 +29,6 @@ export function Table({ state, bindPeek, peekKey, glow, children }: TableProps) 
             side={side}
             variant="table"
             lifted={peekKey === tableKey(side)}
-            // A character glows yellow from the moment it's played: it's staying on the board.
-            live={cardDef(card).character}
             // Your card drops in; the manager's flips over from his hand (see useManagerFlip).
             className={side === 'mgr' ? undefined : glow ? 'landed is-glowing' : 'landed'}
             data-table-card={side}
