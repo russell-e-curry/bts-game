@@ -110,15 +110,17 @@ function notInPlayYet(def: CardDef): string {
   return parts.join(' · ')
 }
 
-/** One of the card's numbers: a label, and the change in green (helps you), red (hurts you) or grey (none). */
+/** One of the card's numbers, on one line: a label, and the change in green (helps you), red (hurts you) or grey (none). */
 function StatTile({ label, value, unit, good, daily }: { label: string; value: number; unit: string; good: boolean; daily: boolean }) {
   const tone = value === 0 ? 'is-none' : good ? 'is-good' : 'is-bad'
   const shown = value === 0 ? '—' : `${value > 0 ? '+' : '−'}${Math.abs(value)}${unit}`
   return (
     <div className={`stat-tile ${tone}`} aria-hidden="true">
       <span className="stat-tile__label">{label}</span>
-      <span className="stat-tile__value">{shown}</span>
-      {daily && value !== 0 && <span className="stat-tile__daily">every day</span>}
+      <span className="stat-tile__value">
+        {shown}
+        {daily && value !== 0 && <span className="stat-tile__daily">/day</span>}
+      </span>
     </div>
   )
 }
