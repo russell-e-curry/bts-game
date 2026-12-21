@@ -339,12 +339,6 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .bigcard--dev { border-color: var(--dev); background: var(--dev-bg); --accent: var(--dev); }
 .bigcard--mgr { border-color: var(--mgr); background: var(--mgr-bg); --accent: var(--mgr); }
 .bigcard__top, .bigcard__bottom { display: flex; flex-direction: column; gap: 6px; flex: none; }
-.bigcard__meta {
-  display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px;
-  letter-spacing: 0.08em; color: var(--accent);
-}
-.bigcard__meta-muted { color: var(--muted); }
-.bigcard__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
 .bigcard__title { margin: 0; font-family: var(--mono); font-size: 18px; line-height: 1.2; }
 .bigcard__art {
   flex: none; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden;

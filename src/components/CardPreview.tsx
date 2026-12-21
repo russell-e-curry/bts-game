@@ -22,7 +22,6 @@ export function CardPreview({ target, pinned, canPlay, canDiscard, effects, onPl
   const def = cardDef(target.card)
   const closeRef = useRef<HTMLButtonElement>(null)
   const live = effects.find((e) => e.sourceUid === target.card.uid)
-  const category = typeof def.data.category === 'string' ? def.data.category.toUpperCase() : ''
   const later = notInPlayYet(def)
 
   useEffect(() => {
@@ -35,7 +34,6 @@ export function CardPreview({ target, pinned, canPlay, canDiscard, effects, onPl
     return () => window.removeEventListener('keydown', onKey)
   }, [pinned, onClose])
 
-  const owner = target.side === 'dev' ? 'YOUR CARD' : 'MANAGER’S CARD'
   const note = target.record ? `Played on day ${target.record.round}` : ''
 
   return (
@@ -47,14 +45,9 @@ export function CardPreview({ target, pinned, canPlay, canDiscard, effects, onPl
       aria-hidden={pinned ? undefined : true}
     >
       <article className={`bigcard bigcard--${target.side}`}>
+        {/* Just the title on top. (Card categories aren't part of the game for now.) */}
         <header className="bigcard__top">
-          <div className="bigcard__meta">
-            <span>{target.source === 'history' ? `${owner} · PLAYED` : owner}</span>
-            <span className="bigcard__meta-muted">{category}</span>
-          </div>
-          <div className="bigcard__head">
-            <h2 className="bigcard__title">{def.title}</h2>
-          </div>
+          <h2 className="bigcard__title">{def.title}</h2>
         </header>
         <div className="bigcard__art">
           <img src={def.image} alt="" draggable={false} onError={showBack(target.side)} />
