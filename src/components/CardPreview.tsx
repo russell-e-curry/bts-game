@@ -56,11 +56,9 @@ export function CardPreview({ target, pinned, canPlay, canDiscard, effects, onPl
           <p className="bigcard__text">{def.text}</p>
           {/* What the card does, as tiles at the bottom of the card; explanations go underneath. */}
           <div className="bigcard__stats" role="group" aria-label={`What this card does: ${describeImpact(def.impact) || 'no effect on the sprint'}${def.character ? ', every day' : ''}`}>
-            <StatTile label="Backlog" value={def.impact.backlog} unit=" pts" good={def.impact.backlog < 0} daily={def.character} />
-            <StatTile label="Tech debt" value={def.impact.debt} unit="%" good={def.impact.debt < 0} daily={def.character} />
-            {def.impact.days !== 0 && (
-              <StatTile label="Sprint" value={def.impact.days} unit={Math.abs(def.impact.days) === 1 ? ' day' : ' days'} good={def.impact.days > 0} daily={def.character} />
-            )}
+            <StatTile label="Backlog" value={def.impact.backlog} good={def.impact.backlog < 0} />
+            <StatTile label="Tech debt" value={def.impact.debt} good={def.impact.debt < 0} />
+            {def.impact.days !== 0 && <StatTile label="Sprint" value={def.impact.days} good={def.impact.days > 0} />}
           </div>
           <div className="bigcard__notes">
           {note && <p className="bigcard__note">{note}</p>}
@@ -110,17 +108,14 @@ function notInPlayYet(def: CardDef): string {
   return parts.join(' · ')
 }
 
-/** One of the card's numbers, on one line: a label, and the change in green (helps you), red (hurts you) or grey (none). */
-function StatTile({ label, value, unit, good, daily }: { label: string; value: number; unit: string; good: boolean; daily: boolean }) {
+/** One of the card's numbers, on one line: a label, and the signed change in green (helps you), red (hurts you) or grey (none). */
+function StatTile({ label, value, good }: { label: string; value: number; good: boolean }) {
   const tone = value === 0 ? 'is-none' : good ? 'is-good' : 'is-bad'
-  const shown = value === 0 ? '—' : `${value > 0 ? '+' : '−'}${Math.abs(value)}${unit}`
+  const shown = value === 0 ? '—' : `${value > 0 ? '+' : '−'}${Math.abs(value)}`
   return (
     <div className={`stat-tile ${tone}`} aria-hidden="true">
       <span className="stat-tile__label">{label}</span>
-      <span className="stat-tile__value">
-        {shown}
-        {daily && value !== 0 && <span className="stat-tile__daily">/day</span>}
-      </span>
+      <span className="stat-tile__value">{shown}</span>
     </div>
   )
 }
