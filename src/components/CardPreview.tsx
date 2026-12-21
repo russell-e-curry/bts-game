@@ -54,7 +54,15 @@ export function CardPreview({ target, pinned, canPlay, canDiscard, effects, onPl
         </div>
         <footer className="bigcard__bottom">
           <p className="bigcard__text">{def.text}</p>
-          <p className="bigcard__note bigcard__note--impact">{describeImpact(def.impact) || 'No effect on the sprint'}</p>
+          {/* What the card does, as tiles at the bottom of the card; explanations go underneath. */}
+          <div className="bigcard__stats" role="group" aria-label={`What this card does: ${describeImpact(def.impact) || 'no effect on the sprint'}${def.character ? ', every day' : ''}`}>
+            <StatTile label="Backlog" value={def.impact.backlog} unit=" pts" good={def.impact.backlog < 0} daily={def.character} />
+            <StatTile label="Tech debt" value={def.impact.debt} unit="%" good={def.impact.debt < 0} daily={def.character} />
+            {def.impact.days !== 0 && (
+              <StatTile label="Sprint" value={def.impact.days} unit={Math.abs(def.impact.days) === 1 ? ' day' : ' days'} good={def.impact.days > 0} daily={def.character} />
+            )}
+          </div>
+          <div className="bigcard__notes">
           {note && <p className="bigcard__note">{note}</p>}
           {def.character && (
             <p className="bigcard__note bigcard__note--live">
@@ -67,6 +75,7 @@ export function CardPreview({ target, pinned, canPlay, canDiscard, effects, onPl
           )}
           {!def.character && live && <p className="bigcard__note bigcard__note--live">Still active{live.roundsLeft !== null ? ` · ${live.roundsLeft} ${live.roundsLeft === 1 ? 'day' : 'days'} left` : ''}</p>}
           {later && <p className="bigcard__flavor">Not in the rules yet: {later}</p>}
+          </div>
         </footer>
       </article>
       {/* On a dark panel under the card: Close, plus Discard and Play for a card in your hand when it's your move. */}
@@ -99,4 +108,17 @@ function notInPlayYet(def: CardDef): string {
   if (typeof d.milestones === 'number') parts.push(`${signed(d.milestones)} milestones`)
   if (typeof d.storyPoints === 'number') parts.push(`${d.storyPoints} story ${d.storyPoints === 1 ? 'point' : 'points'}`)
   return parts.join(' · ')
+}
+
+/** One of the card's numbers: a label, and the change in green (helps you), red (hurts you) or grey (none). */
+function StatTile({ label, value, unit, good, daily }: { label: string; value: number; unit: string; good: boolean; daily: boolean }) {
+  const tone = value === 0 ? 'is-none' : good ? 'is-good' : 'is-bad'
+  const shown = value === 0 ? '—' : `${value > 0 ? '+' : '−'}${Math.abs(value)}${unit}`
+  return (
+    <div className={`stat-tile ${tone}`} aria-hidden="true">
+      <span className="stat-tile__label">{label}</span>
+      <span className="stat-tile__value">{shown}</span>
+      {daily && value !== 0 && <span className="stat-tile__daily">every day</span>}
+    </div>
+  )
 }
