@@ -63,7 +63,7 @@ export function CardPreview({ target, pinned, canPlay, waitingFor, canDiscard, o
           ) : (
             <div className="bigcard__stats" role="group" aria-label={`What this card does: ${describeImpact(def.impact) || 'no effect on the sprint'}${def.character ? ', every day' : ''}`}>
               <StatTile label="Backlog" value={def.impact.backlog} good={def.impact.backlog < 0} />
-              <StatTile label="Debt" value={def.impact.debt} good={def.impact.debt < 0} />
+              <StatTile label="Tech debt" value={def.impact.debt} good={def.impact.debt < 0} />
               <StatTile label="Burnout" value={def.impact.burnout} good={def.impact.burnout < 0} />
               {def.impact.days !== 0 && <StatTile label="Sprint" value={def.impact.days} good={def.impact.days > 0} />}
             </div>

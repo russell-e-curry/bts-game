@@ -40,7 +40,7 @@ export function SprintBar({ sprint, lastRound, discards }: SprintBarProps) {
         {d && <Delta round={round} value={d.backlog} text={`${signed(d.backlog)} pts`} good={d.backlog < 0} />}
       </div>
       <div className={`stat ${level(debt)}`} aria-label={`Tech debt: ${debt}%`}>
-        <span className="stat__label">Debt</span>
+        <span className="stat__label">Tech debt</span>
         <span className="stat__value stat__value--level">{debt}%</span>
         {d && <Delta round={round} value={d.debt} text={`${signed(d.debt)}%`} good={d.debt < 0} />}
       </div>

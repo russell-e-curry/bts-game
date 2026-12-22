@@ -368,6 +368,19 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .stat-tile.is-bad { background: rgba(248, 113, 113, 0.07); border-color: rgba(248, 113, 113, 0.3); }
 .stat-tile.is-bad .stat-tile__value { color: #f87171; }
 .stat-tile.is-none .stat-tile__value { color: var(--muted); }
+/* On a narrow preview card (small phones), the pills tighten up so all three labels still fit. */
+.bigcard { container: bigcard / inline-size; }
+@container bigcard (max-width: 330px) {
+  .bigcard__stats { gap: 4px; }
+  .stat-tile { padding: 4px 5px; gap: 3px; }
+  .stat-tile__label { font-size: 8px; letter-spacing: 0; }
+  .stat-tile__value { font-size: 12px; }
+}
+@container bigcard (max-width: 300px) {
+  .stat-tile { padding: 4px; }
+  .stat-tile__label { font-size: 7.5px; }
+  .stat-tile__value { font-size: 11px; }
+}
 /* An elimination card's target: the name can be long, so it may shrink rather than overflow. */
 .stat-tile__value--name { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
 .peek__actions { flex: none; display: flex; gap: 10px; width: var(--peek-w); height: var(--peek-actions); }
