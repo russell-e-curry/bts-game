@@ -13,3 +13,18 @@ export function TrashIcon() {
     </svg>
   )
 }
+
+/** Skull and crossbones: marks an elimination card. Decorative unless given a label. */
+export function SkullIcon({ className, label }: { className?: string; label?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+      {/* skull */}
+      <path d="M12 2.5c-4.1 0-7 2.8-7 6.6 0 2.2 1 3.9 2.5 4.9v2.2c0 .5.4.9.9.9h7.2c.5 0 .9-.4.9-.9V14c1.5-1 2.5-2.7 2.5-4.9 0-3.8-2.9-6.6-7-6.6Z" />
+      <circle cx="9.3" cy="9.6" r="1.5" fill="currentColor" stroke="none" />
+      <circle cx="14.7" cy="9.6" r="1.5" fill="currentColor" stroke="none" />
+      <path d="M11.2 13.1 12 12l.8 1.1" />
+      {/* crossbones */}
+      <path d="M4 18.5 20 22M20 18.5 4 22" />
+    </svg>
+  )
+}

@@ -7,9 +7,9 @@ import { ManagerRow } from './components/ManagerRow'
 import { GameOver, Menu } from './components/Overlays'
 import { SprintBar } from './components/SprintBar'
 import { Table } from './components/Table'
-import { canPlayCard, cardDef, whoseTurn } from './game/engine'
+import { canPlayCard, cardDef, eliminationReady, whoseTurn } from './game/engine'
 import { useGame } from './hooks/useGame'
-import { eliminationTarget } from './lib/impact'
+import { notOnBoardMessage } from './lib/impact'
 import { useManagerFlip } from './hooks/useManagerFlip'
 import { useRoundOutro } from './hooks/useRoundOutro'
 import { resolvePeek, usePeek } from './lib/peek'
@@ -59,7 +59,8 @@ export default function App() {
       target={target}
       pinned={peek!.pinned}
       canPlay={target.source === 'hand' && myMove && canPlayCard(state, 'dev', target.card)}
-      waitingFor={target.source === 'hand' && myMove && !canPlayCard(state, 'dev', target.card) ? eliminationTarget(cardDef(target.card)) : null}
+      playBlocked={target.source === 'hand' && myMove && !canPlayCard(state, 'dev', target.card)}
+      notOnBoard={target.source === 'hand' && !eliminationReady(state, 'dev', target.card) ? notOnBoardMessage(cardDef(target.card)) : null}
       canDiscard={target.source === 'hand' && myMove}
       onPlay={playPeeked}
       onDiscard={discardPeeked}

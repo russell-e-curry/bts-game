@@ -200,7 +200,10 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
   border-radius: 12px; border: 2px solid #2e3541; background: var(--surface-2);
   text-align: left; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.5);
 }
-.card__top { flex: none; padding: 6px 7px 5px; }
+.card__top { position: relative; flex: none; padding: 6px 7px 5px; }
+/* Elimination cards: a skull and crossbones in the top-right corner (the title leaves room for it). */
+.card__skull { position: absolute; top: 5px; right: 5px; width: 15px; height: 15px; color: #f87171; }
+.card__top:has(.card__skull) .card__title { padding-right: 15px; }
 .card__title {
   font-family: var(--mono); font-size: 12px; font-weight: 700; line-height: 1.2;
   overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
@@ -343,6 +346,13 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .bigcard--dev { border-color: var(--dev); background: var(--dev-bg); --accent: var(--dev); }
 .bigcard--mgr { border-color: var(--mgr); background: var(--mgr-bg); --accent: var(--mgr); }
 .bigcard__top, .bigcard__bottom { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.bigcard__top { flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.bigcard__skull { flex: none; width: 26px; height: 26px; color: #f87171; }
+/* An elimination card whose target isn't in play: said at the bottom of the card. */
+.bigcard__notice {
+  flex: none; margin: auto 0 0; padding: 6px 8px; border-radius: 8px; border: 1px dashed var(--line);
+  font-family: var(--mono); font-size: 12px; line-height: 1.35; color: var(--muted);
+}
 .bigcard__title { margin: 0; font-family: var(--mono); font-size: 18px; line-height: 1.2; }
 .bigcard__art {
   flex: none; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden;

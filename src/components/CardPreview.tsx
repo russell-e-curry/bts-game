@@ -3,14 +3,16 @@ import { cardDef } from '../game/engine'
 import { describeImpact, eliminationTarget } from '../lib/impact'
 import type { PeekTarget } from '../lib/peek'
 import { showBack } from './Card'
-import { TrashIcon } from './icons'
+import { SkullIcon, TrashIcon } from './icons'
 
 interface CardPreviewProps {
   target: PeekTarget
   pinned: boolean
   canPlay: boolean
-  /** An elimination card you can't play yet: what it's waiting for (shown on a disabled Play button). */
-  waitingFor?: string | null
+  /** It's your move but this card can't be played (an elimination whose target isn't in play): Play card is disabled. */
+  playBlocked?: boolean
+  /** An elimination card whose target isn't in play: says so at the bottom of the card, in place of the Eliminates pill. */
+  notOnBoard?: string | null
   /** Whether the trash button shows: on your move (each discard costs burnout). */
   canDiscard: boolean
   onPlay: () => void
@@ -18,7 +20,7 @@ interface CardPreviewProps {
   onClose: () => void
 }
 
-export function CardPreview({ target, pinned, canPlay, waitingFor, canDiscard, onPlay, onDiscard, onClose }: CardPreviewProps) {
+export function CardPreview({ target, pinned, canPlay, playBlocked, notOnBoard, canDiscard, onPlay, onDiscard, onClose }: CardPreviewProps) {
   const def = cardDef(target.card)
   const closeRef = useRef<HTMLButtonElement>(null)
 
@@ -45,6 +47,7 @@ export function CardPreview({ target, pinned, canPlay, waitingFor, canDiscard, o
         {/* Just the title on top. (Card categories aren't part of the game for now.) */}
         <header className="bigcard__top">
           <h2 className="bigcard__title">{def.title}</h2>
+          {def.eliminates && <SkullIcon className="bigcard__skull" label="Elimination card" />}
         </header>
         <div className="bigcard__art">
           <img src={def.image} alt="" draggable={false} onError={showBack(target.side)} />
@@ -52,7 +55,9 @@ export function CardPreview({ target, pinned, canPlay, waitingFor, canDiscard, o
         <footer className="bigcard__bottom">
           <p className="bigcard__text">{def.text}</p>
           {/* What the card does, as one row at the bottom of the card. */}
-          {eliminationTarget(def) ? (
+          {notOnBoard ? (
+            <p className="bigcard__notice">{notOnBoard}</p>
+          ) : eliminationTarget(def) ? (
             // An elimination card says what it takes off the board instead of showing numbers.
             <div className="bigcard__stats" role="group" aria-label={`What this card does: eliminates ${eliminationTarget(def)}`}>
               <div className={`stat-tile stat-tile--wide ${target.side === 'dev' ? 'is-good' : 'is-bad'}`} aria-hidden="true">
@@ -86,10 +91,10 @@ export function CardPreview({ target, pinned, canPlay, waitingFor, canDiscard, o
             Play card
           </button>
         )}
-        {!canPlay && waitingFor && (
+        {!canPlay && playBlocked && (
           // An elimination card can't be played until the manager has played its target.
-          <button type="button" className="btn btn--dev btn--wide" disabled title={`Can't play until the manager has played ${waitingFor}`}>
-            Needs {waitingFor.replace(/^the manager’s /, '')}
+          <button type="button" className="btn btn--dev btn--wide" disabled>
+            Play card
           </button>
         )}
       </div>

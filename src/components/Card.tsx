@@ -3,6 +3,7 @@ import { CARD_BACKS } from '../game/catalog'
 import { cardDef } from '../game/engine'
 import type { CardInstance, Side } from '../game/types'
 import { describeCard, eliminationTarget, impactTags } from '../lib/impact'
+import { SkullIcon } from './icons'
 
 interface CardProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   card: CardInstance
@@ -45,6 +46,7 @@ export function Card({ card, side, variant, lifted, live, eliminated, label, cla
     <button type="button" className={classes} aria-label={ariaLabel} style={live ? { ...style, ...glowTiming(card.uid) } : style} {...rest}>
       <span className="card__top">
         <span className="card__title">{def.title}</span>
+        {def.eliminates && <SkullIcon className="card__skull" />}
       </span>
       <span className="card__art">
         <img src={def.image} alt="" draggable={false} decoding="async" onError={showBack(side)} />

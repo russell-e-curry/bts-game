@@ -42,3 +42,10 @@ export function describeCard(def: CardDef): string {
   if (target) return `Eliminates ${target}`
   return describeImpact(def.impact) || 'No effect on the sprint'
 }
+
+/** For an elimination card in your hand whose target isn't in play: "The Consultants is not on the board". */
+export function notOnBoardMessage(def: CardDef): string | null {
+  const e = def.eliminates
+  if (!e) return null
+  return e.kind === 'named' ? `The ${e.name} is not on the board` : 'The manager has no character on the board'
+}
