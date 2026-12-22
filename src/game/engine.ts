@@ -26,6 +26,19 @@ export function whoseTurn(s: GameState): Side | null {
   return null
 }
 
+/** The card with this uid, wherever it was played (on the table today, or in the history). */
+function cardDefByUid(s: GameState, uid: number): CardDef | null {
+  for (const side of ['dev', 'mgr'] as const) {
+    const t = s.table[side]
+    if (t?.uid === uid) return cardDef(t)
+  }
+  for (const r of s.history) {
+    if (r.dev.uid === uid) return cardDef(r.dev)
+    if (r.mgr.uid === uid) return cardDef(r.mgr)
+  }
+  return null
+}
+
 const full = (impact: Impact): Required<Impact> => ({ backlog: impact.backlog ?? 0, debt: impact.debt ?? 0, days: impact.days ?? 0 })
 
 // ---------------------------------------------------------------------------
@@ -99,6 +112,7 @@ export function createGame(seed: number): GameState {
     sprint: { backlog: START_BACKLOG, debt: 0, daysLeft: SPRINT_DAYS },
     table: { dev: null, mgr: null },
     effects: [],
+    eliminated: [],
     history: [],
     lastRound: null,
     winner: null,
@@ -133,16 +147,47 @@ function playCard(state: GameState, side: Side, uid: number): GameState {
   return d
 }
 
-/** Both cards apply in full, characters on the board repeat their changes, and the day ends. */
+/** Whether an elimination card's named target means this character (its title, or its "character" field). */
+export function isNamed(def: CardDef, name: string): boolean {
+  const norm = (v: unknown) => (typeof v === 'string' ? v.trim().toLowerCase().replace(/^the\s+/, '').replace(/[’']/g, "'") : '')
+  const want = norm(name)
+  return want !== '' && (norm(def.title) === want || norm(def.data.character) === want)
+}
+
+/**
+ * Both cards apply in full, eliminations take characters off the board, characters still on the
+ * board repeat their changes, and the day ends.
+ */
 function resolveRound(d: GameState): void {
   const devCard = d.table.dev!
   const mgrCard = d.table.mgr!
+  const played = [['dev', devCard], ['mgr', mgrCard]] as const
 
   const delta: Required<Impact> = { backlog: 0, debt: 0, days: 0 }
   addImpact(delta, cardDef(devCard).impact)
   addImpact(delta, cardDef(mgrCard).impact)
 
-  // Effects already on the board (characters played on earlier days) tick at the end of the round.
+  // Eliminations come first: a character taken off today doesn't repeat today. They can also catch a
+  // character the other side plays today, before it joins the board.
+  const eliminated: number[] = []
+  const joining = played.filter(([, card]) => cardDef(card).character).map(([side, card]) => ({ side, card }))
+  for (const [side, card] of played) {
+    const target = cardDef(card).eliminates
+    if (!target) continue
+    // Candidates: the board, then today's characters (latest last), never your own side's for "latest".
+    const onBoard = d.effects.map((e) => ({ side: e.owner, uid: e.sourceUid, def: cardDefByUid(d, e.sourceUid) }))
+    const today = joining.map((j) => ({ side: j.side, uid: j.card.uid, def: cardDef(j.card) }))
+    const candidates = [...onBoard, ...today].filter((c) => c.def && !eliminated.includes(c.uid))
+    const hit =
+      target.kind === 'named'
+        ? candidates.find((c) => isNamed(c.def!, target.name))
+        : candidates.filter((c) => c.side === other(side)).at(-1)
+    if (hit) eliminated.push(hit.uid)
+  }
+  d.effects = d.effects.filter((e) => !eliminated.includes(e.sourceUid))
+  d.eliminated.push(...eliminated)
+
+  // Characters still on the board (played on earlier days) repeat their changes at the end of the round.
   for (const e of d.effects) {
     addImpact(delta, full(e.perRound))
     if (e.roundsLeft !== null) e.roundsLeft -= 1
@@ -150,10 +195,10 @@ function resolveRound(d: GameState): void {
   d.effects = d.effects.filter((e) => e.roundsLeft === null || e.roundsLeft > 0)
   applyImpact(d, delta)
 
-  // A character played today joins the board: from tomorrow its changes repeat every day.
-  for (const [side, card] of [['dev', devCard], ['mgr', mgrCard]] as const) {
+  // A character played today joins the board (unless it was just eliminated): from tomorrow its changes repeat every day.
+  for (const { side, card } of joining) {
+    if (eliminated.includes(card.uid)) continue
     const def = cardDef(card)
-    if (!def.character) continue
     d.effects.push({
       uid: d.nextUid++,
       owner: side,
@@ -176,6 +221,7 @@ function resolveRound(d: GameState): void {
     dev: devCard,
     mgr: mgrCard,
     delta,
+    eliminated,
     summary: `Backlog ${sp.backlog} points (${signed(delta.backlog)}), tech debt ${sp.debt}% (${signed(delta.debt)}), ${sp.daysLeft} ${sp.daysLeft === 1 ? 'day' : 'days'} left.`,
   }
   d.history.unshift(record)
@@ -203,9 +249,10 @@ function nextRound(state: GameState): GameState {
   const d = structuredClone(state)
   for (const side of ['dev', 'mgr'] as const) {
     const card = d.table[side]
-    // A character stays on the board instead of going back into the deck.
+    // A character stays on the board instead of going back into the deck; an eliminated one is gone for good.
     const onBoard = card && d.effects.some((e) => e.sourceUid === card.uid)
-    if (card && !onBoard) d.players[side].discard.push(card)
+    const gone = card && d.eliminated.includes(card.uid)
+    if (card && !onBoard && !gone) d.players[side].discard.push(card)
     d.table[side] = null
   }
   d.round += 1

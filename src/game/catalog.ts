@@ -14,6 +14,10 @@ import type { CardDef, Side } from './types'
  *   techDebt     change to tech debt (percentage points) when played
  *   days         change to the days left in the sprint when played
  *   action       "Character": the card stays on the board once played, and its changes repeat every day
+ *                "Eliminate" (or "type": "Eliminate") with a "target": takes a character off the board
+ *                instead of changing the backlog or tech debt:
+ *                  { "selector": "Named", "name": "DevOps Guy" }  that character (title or "character")
+ *                  { "selector": "Last" }                         the other side's latest character
  * Any other field (category, other actions, burnout, milestones, storyPoints, target, …) is kept on the
  * card for later rules but has no effect yet.
  *
@@ -53,16 +57,31 @@ function toCard(path: string, json: CardJson): CardDef | null {
     return value
   }
 
+  const eliminates = eliminateTarget(json)
+
   return {
     id,
     side,
     title: json.title,
     text: json.description,
     image: `/cards/${folder}/${name}.webp`,
-    impact: { backlog: number('backlog'), debt: number('techDebt'), days: number('days') },
+    // An elimination card does only that: its backlog and tech debt numbers are ignored.
+    impact: eliminates ? { backlog: 0, debt: 0, days: 0 } : { backlog: number('backlog'), debt: number('techDebt'), days: number('days') },
     character: json.action === 'Character',
+    eliminates,
     data: json,
   }
+}
+
+/** The character an elimination card targets, or null if it isn't one (or has no target the rules know yet). */
+function eliminateTarget(json: CardJson): CardDef['eliminates'] {
+  const isEliminate = [json.action, json.type].some((v) => typeof v === 'string' && v.toLowerCase() === 'eliminate')
+  const target = json.target
+  if (!isEliminate || !target || typeof target !== 'object') return null
+  const t = target as Record<string, unknown>
+  if (t.selector === 'Last') return { kind: 'latest' }
+  if (typeof t.name === 'string' && t.name.trim()) return { kind: 'named', name: t.name.trim() }
+  return null
 }
 
 export const CARDS: Record<string, CardDef> = {}

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { cardDef } from '../game/engine'
-import { describeImpact } from '../lib/impact'
+import { describeImpact, eliminationTarget } from '../lib/impact'
 import type { PeekTarget } from '../lib/peek'
 import { showBack } from './Card'
 import { TrashIcon } from './icons'
@@ -50,11 +50,21 @@ export function CardPreview({ target, pinned, canPlay, canDiscard, onPlay, onDis
         <footer className="bigcard__bottom">
           <p className="bigcard__text">{def.text}</p>
           {/* What the card does, as one row at the bottom of the card. */}
-          <div className="bigcard__stats" role="group" aria-label={`What this card does: ${describeImpact(def.impact) || 'no effect on the sprint'}${def.character ? ', every day' : ''}`}>
-            <StatTile label="Backlog" value={def.impact.backlog} good={def.impact.backlog < 0} />
-            <StatTile label="Tech debt" value={def.impact.debt} good={def.impact.debt < 0} />
-            {def.impact.days !== 0 && <StatTile label="Sprint" value={def.impact.days} good={def.impact.days > 0} />}
-          </div>
+          {eliminationTarget(def) ? (
+            // An elimination card says what it takes off the board instead of showing numbers.
+            <div className="bigcard__stats" role="group" aria-label={`What this card does: eliminates ${eliminationTarget(def)}`}>
+              <div className={`stat-tile stat-tile--wide ${target.side === 'dev' ? 'is-good' : 'is-bad'}`} aria-hidden="true">
+                <span className="stat-tile__label">Eliminates</span>
+                <span className="stat-tile__value stat-tile__value--name">{eliminationTarget(def)}</span>
+              </div>
+            </div>
+          ) : (
+            <div className="bigcard__stats" role="group" aria-label={`What this card does: ${describeImpact(def.impact) || 'no effect on the sprint'}${def.character ? ', every day' : ''}`}>
+              <StatTile label="Backlog" value={def.impact.backlog} good={def.impact.backlog < 0} />
+              <StatTile label="Tech debt" value={def.impact.debt} good={def.impact.debt < 0} />
+              {def.impact.days !== 0 && <StatTile label="Sprint" value={def.impact.days} good={def.impact.days > 0} />}
+            </div>
+          )}
         </footer>
       </article>
       {/* On a dark panel under the card: Close, plus Discard and Play for a card in your hand when it's your move. */}

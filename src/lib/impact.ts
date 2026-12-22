@@ -1,4 +1,4 @@
-import type { Impact } from '../game/types'
+import type { CardDef, Impact } from '../game/types'
 
 const signed = (n: number) => (n > 0 ? `+${n}` : `−${Math.abs(n)}`)
 
@@ -24,4 +24,19 @@ export function describeImpact(impact: Required<Impact>): string {
   if (impact.debt) parts.push(`${signed(impact.debt)}% tech debt`)
   if (impact.days) parts.push(`${signed(impact.days)} ${Math.abs(impact.days) === 1 ? 'day' : 'days'}`)
   return parts.join(' · ')
+}
+
+/** What an elimination card takes off the board, e.g. "DevOps Guy", or the other side's latest character. */
+export function eliminationTarget(def: CardDef): string | null {
+  const e = def.eliminates
+  if (!e) return null
+  if (e.kind === 'named') return e.name
+  return def.side === 'dev' ? 'the manager’s latest character' : 'your latest character'
+}
+
+/** One line saying what a card does: "Eliminates DevOps Guy", or "−25 backlog · +40% tech debt". */
+export function describeCard(def: CardDef): string {
+  const target = eliminationTarget(def)
+  if (target) return `Eliminates ${target}`
+  return describeImpact(def.impact) || 'No effect on the sprint'
 }

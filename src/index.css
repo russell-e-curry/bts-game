@@ -211,10 +211,11 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 }
 .card__art img { display: block; width: 100%; height: 100%; object-fit: cover; }
 /* What the card does to the sprint, stacked in the art's top-left corner: green helps you, red hurts. */
-.card__tags { position: absolute; top: 4px; left: 4px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.card__tags { position: absolute; top: 4px; left: 4px; right: 4px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
 .card__tag {
   padding: 2px 5px; border-radius: 6px; background: rgba(14, 16, 20, 0.88);
   font-family: var(--mono); font-size: 11px; font-weight: 700; line-height: 1.2; white-space: nowrap;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis;
 }
 .card__tag.is-good { color: #4ade80; }
 .card__tag.is-bad { color: #f87171; }
@@ -233,6 +234,8 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 /* Once on the board (in the history) they also glow. Each card's pulse speed and starting point are set on
    the card (see glowTiming in Card.tsx), so two never pulse in step. */
 .card.card.is-active { animation: active-glow var(--glow-dur, 2.4s) ease-in-out var(--glow-delay, 0s) infinite; }
+/* An eliminated character, in the history: faded and greyed, no longer gold. */
+.card.card.is-eliminated { opacity: 0.4; filter: grayscale(0.85); border-color: var(--line); animation: none; }
 
 .card--hand { width: var(--hand-w); height: var(--hand-h); transition: transform 0.15s ease, border-color 0.15s; }
 .card--hand + .card--hand { margin-left: -22px; }
@@ -359,6 +362,8 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .stat-tile.is-bad { background: rgba(248, 113, 113, 0.07); border-color: rgba(248, 113, 113, 0.3); }
 .stat-tile.is-bad .stat-tile__value { color: #f87171; }
 .stat-tile.is-none .stat-tile__value { color: var(--muted); }
+/* An elimination card's target: the name can be long, so it may shrink rather than overflow. */
+.stat-tile__value--name { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
 .peek__actions { flex: none; display: flex; gap: 10px; width: var(--peek-w); height: var(--peek-actions); }
 /* The buttons sit on their own dark-gray panel under the card, so they stand out from the game behind. */
 .peek .peek__actions {

@@ -9,6 +9,8 @@ interface HistoryProps {
   /** Newest first, as the engine stores it. Shown oldest → newest, left to right, ending beside the table slots. */
   history: RoundRecord[]
   effects: ActiveEffect[]
+  /** Uids of eliminated characters: shown faded. */
+  eliminated: number[]
   bindPeek: BindPeek
   peekKey: PeekKey | null
   /** Called when a mouse drag starts, so a hover preview doesn't follow the drag. */
@@ -19,7 +21,7 @@ interface HistoryProps {
 
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export function History({ history, effects, bindPeek, peekKey, onDragStart, pendingRound }: HistoryProps) {
+export function History({ history, effects, eliminated, bindPeek, peekKey, onDragStart, pendingRound }: HistoryProps) {
   const rounds = useMemo(() => [...history].reverse(), [history])
   const { ref, handlers } = useDragScroll<HTMLOListElement>(onDragStart)
 
@@ -42,6 +44,7 @@ export function History({ history, effects, bindPeek, peekKey, onDragStart, pend
         side={side}
         variant="mini"
         live={live}
+        eliminated={eliminated.includes(card.uid)}
         lifted={peekKey === key}
         data-hist-card={`${r.round}:${side}`}
         label={`Round ${r.round}, ${side === 'dev' ? 'you' : 'the manager'} played ${cardDef(card).title}${live ? ', still active' : ''}`}

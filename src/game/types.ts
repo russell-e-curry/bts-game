@@ -36,6 +36,13 @@ export interface CardDef {
    * tech debt changes repeat at the end of every later day while it's there.
    */
   character: boolean
+  /**
+   * An elimination card (JSON "action" or "type": "Eliminate"): instead of changing the backlog or
+   * tech debt, it takes a character off the board for good. Either a character named in its "target"
+   * (matched against character titles, or their "character" field), or the other side's latest
+   * character ("selector": "Last").
+   */
+  eliminates: { kind: 'named'; name: string } | { kind: 'latest' } | null
   /** Everything in the card's JSON file, including fields the rules don't use yet. */
   data: Record<string, unknown>
 }
@@ -75,6 +82,8 @@ export interface RoundRecord {
   mgr: CardInstance
   /** Net change to the sprint this round, lingering effects included. */
   delta: Required<Impact>
+  /** Uids of the character cards eliminated this round. */
+  eliminated: number[]
   summary: string
 }
 
@@ -88,6 +97,8 @@ export interface GameState {
   sprint: Sprint
   table: Record<Side, CardInstance | null>
   effects: ActiveEffect[]
+  /** Uids of character cards that have been eliminated: out of the game for good. */
+  eliminated: number[]
   /** Newest first. */
   history: RoundRecord[]
   lastRound: RoundRecord | null

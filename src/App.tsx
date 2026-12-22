@@ -74,7 +74,7 @@ export default function App() {
         <div className="board">
           <SprintBar sprint={state.sprint} lastRound={state.lastRound} />
           <Table state={state} bindPeek={bind} peekKey={peekKey} glow={outro?.stage === 'glow'}>
-            <History history={state.history} effects={state.effects} bindPeek={bind} peekKey={peekKey} onDragStart={close} pendingRound={pendingRound} />
+            <History history={state.history} effects={state.effects} eliminated={state.eliminated} bindPeek={bind} peekKey={peekKey} onDragStart={close} pendingRound={pendingRound} />
           </Table>
         </div>
       </div>

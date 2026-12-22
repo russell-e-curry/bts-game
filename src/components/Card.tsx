@@ -2,13 +2,15 @@ import type { ButtonHTMLAttributes, CSSProperties, SyntheticEvent } from 'react'
 import { CARD_BACKS } from '../game/catalog'
 import { cardDef } from '../game/engine'
 import type { CardInstance, Side } from '../game/types'
-import { describeImpact, impactTags } from '../lib/impact'
+import { describeCard, eliminationTarget, impactTags } from '../lib/impact'
 
 interface CardProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   card: CardInstance
   side: Side
   variant: 'hand' | 'table' | 'mini'
   lifted?: boolean
+  /** An eliminated character (shown in the history): faded out. */
+  eliminated?: boolean
   /** A character on the board (shown in the history): glows, because its changes repeat every day. */
   live?: boolean
   label?: string
@@ -21,9 +23,11 @@ interface CardProps extends ButtonHTMLAttributes<HTMLButtonElement> {
  *   bottom  description
  * History cards (variant "mini") use the same face and size as table cards.
  */
-export function Card({ card, side, variant, lifted, live, label, className, style, ...rest }: CardProps) {
+export function Card({ card, side, variant, lifted, live, eliminated, label, className, style, ...rest }: CardProps) {
   const def = cardDef(card)
-  const tags = impactTags(def.impact)
+  const target = eliminationTarget(def)
+  // An elimination card shows its target instead of numbers: good for you if it's yours.
+  const tags = target ? [{ text: `✕ ${def.eliminates?.kind === 'named' ? target : 'Latest character'}`, good: side === 'dev' }] : impactTags(def.impact)
   const classes = [
     'card',
     `card--${variant}`,
@@ -31,10 +35,11 @@ export function Card({ card, side, variant, lifted, live, label, className, styl
     lifted && 'is-lifted',
     def.character && 'is-character',
     live && 'is-active',
+    eliminated && 'is-eliminated',
     className,
   ].filter(Boolean).join(' ')
 
-  const ariaLabel = label ?? `${side === 'dev' ? 'Your' : 'The manager’s'} card: ${def.title}. ${describeImpact(def.impact) || 'No effect on the sprint'}. ${def.text}`
+  const ariaLabel = label ?? `${side === 'dev' ? 'Your' : 'The manager’s'} card: ${def.title}. ${describeCard(def)}${eliminated ? ' (eliminated)' : ''}. ${def.text}`
 
   return (
     <button type="button" className={classes} aria-label={ariaLabel} style={live ? { ...style, ...glowTiming(card.uid) } : style} {...rest}>

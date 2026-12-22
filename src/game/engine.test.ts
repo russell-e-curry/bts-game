@@ -2,15 +2,16 @@ import { describe, expect, it } from 'vitest'
 import { CARDS, DECKS } from './catalog'
 import { HAND_SIZE, MAX_DEBT, SPRINT_DAYS, START_BACKLOG, createGame, reducer, whoseTurn } from './engine'
 import { chooseManagerCard } from './ai'
-import type { GameState, Impact, Side } from './types'
+import type { CardDef, GameState, Impact, Side } from './types'
 
 // The real cards come from JSON and change as they're written, so these tests use cards of their own.
-function testCard(id: string, side: Side, impact: Impact, character = false) {
+function testCard(id: string, side: Side, impact: Impact, character = false, eliminates: CardDef['eliminates'] = null, data: Record<string, unknown> = {}) {
   CARDS[id] = {
     id, side, title: id, text: '', image: '',
     impact: { backlog: impact.backlog ?? 0, debt: impact.debt ?? 0, days: impact.days ?? 0 },
     character,
-    data: {},
+    eliminates,
+    data,
   }
 }
 testCard('test/burn', 'dev', { backlog: -8, debt: 10 })
@@ -20,7 +21,10 @@ testCard('test/scope', 'mgr', { backlog: 3 })
 testCard('test/rush', 'mgr', { debt: 60 })
 testCard('test/deadline', 'mgr', { days: -2 })
 testCard('test/intern', 'dev', { backlog: -5, debt: -5 }, true)
-testCard('test/nephew', 'mgr', { backlog: 10 }, true)
+testCard('test/nephew', 'mgr', { backlog: 10 }, true, null, { character: "VP's Nephew" })
+testCard('test/fire-intern', 'mgr', {}, false, { kind: 'named', name: 'test/intern' })
+testCard('test/lunch', 'dev', {}, false, { kind: 'named', name: 'VP’s Nephew' }) // matches the "character" field
+testCard('test/reorg', 'dev', {}, false, { kind: 'latest' })
 
 /** Replace both hands with specific cards so a round plays out predictably. */
 function rig(s: GameState, dev: string[], mgr: string[]): GameState {
@@ -189,6 +193,55 @@ describe('characters', () => {
     let s = rig(createGame(1), ['test/burn'], ['test/scope'])
     s = mgrPlay(devPlay(s, 'test/burn'), 'test/scope')
     expect(s.effects).toHaveLength(0)
+  })
+})
+
+describe('elimination', () => {
+  const nextDay = (s: GameState, dev: string, mgr: string) => {
+    s = rig(reducer(s, { type: 'nextRound' }), [dev], [mgr])
+    return whoseTurn(s) === 'dev' ? mgrPlay(devPlay(s, dev), mgr) : devPlay(mgrPlay(s, mgr), dev)
+  }
+  const onBoard = (s: GameState) => s.effects.map((e) => e.name).sort()
+
+  it('takes a named character off the board for good, so it stops repeating', () => {
+    let s = rig(createGame(1), ['test/intern'], ['test/scope'])
+    s = mgrPlay(devPlay(s, 'test/intern'), 'test/scope')
+    const intern = s.history[0].dev
+    s = nextDay(s, 'test/cleanup', 'test/fire-intern')
+    expect(onBoard(s)).toEqual([])
+    expect(s.lastRound?.eliminated).toEqual([intern.uid])
+    expect(s.lastRound?.delta).toEqual({ backlog: 0, debt: -20, days: 0 }) // the intern didn't repeat
+    s = reducer(s, { type: 'nextRound' })
+    const p = s.players.dev
+    expect([...p.hand, ...p.drawPile, ...p.discard]).not.toContainEqual(intern)
+  })
+
+  it('matches a target against the character field too', () => {
+    let s = rig(createGame(1), ['test/cleanup'], ['test/nephew'])
+    s = mgrPlay(devPlay(s, 'test/cleanup'), 'test/nephew')
+    s = nextDay(s, 'test/lunch', 'test/scope')
+    expect(onBoard(s)).toEqual([])
+  })
+
+  it('catches a character played the same day', () => {
+    let s = rig(createGame(1), ['test/intern'], ['test/fire-intern'])
+    s = mgrPlay(devPlay(s, 'test/intern'), 'test/fire-intern')
+    expect(onBoard(s)).toEqual([])
+    expect(s.eliminated).toEqual([s.history[0].dev.uid])
+  })
+
+  it('“latest” takes the other side’s most recent character', () => {
+    let s = rig(createGame(1), ['test/intern'], ['test/nephew'])
+    s = mgrPlay(devPlay(s, 'test/intern'), 'test/nephew')
+    s = nextDay(s, 'test/reorg', 'test/scope')
+    expect(onBoard(s)).toEqual(['test/intern'])
+  })
+
+  it('does nothing when its target isn’t on the board', () => {
+    let s = rig(createGame(1), ['test/burn'], ['test/fire-intern'])
+    s = mgrPlay(devPlay(s, 'test/burn'), 'test/fire-intern')
+    expect(s.lastRound?.eliminated).toEqual([])
+    expect(s.lastRound?.delta).toEqual({ backlog: -8, debt: 10, days: 0 })
   })
 })
 
