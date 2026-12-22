@@ -300,6 +300,9 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
   padding: 0 12px 10px;
   container-type: size;
 }
+/* An elimination card you can't play yet (its target isn't in play): faded. */
+.card--hand.is-unplayable { opacity: 0.45; filter: grayscale(0.6); }
+.peek__actions .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 /* Faded while one of your cards is open, so the preview's buttons are easy to see. */
 .hand { transition: opacity 0.2s, filter 0.2s; }
 .hand.is-dimmed { opacity: 0.3; filter: saturate(0.4); }
@@ -370,7 +373,7 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
   padding: 8px; border-radius: 14px; background: #1f242c; border: 1px solid #343b47;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
 }
-.peek__actions .btn { flex: 1; min-width: 0; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
+.peek__actions .btn { flex: 1; min-width: 0; padding-left: 8px; padding-right: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .peek__actions .btn--wide { flex: 1.4; }
 /* The trash button: square, icon only. */
 .peek__actions .btn--icon { flex: 0 0 auto; aspect-ratio: 1; padding: 0; display: flex; align-items: center; justify-content: center; }

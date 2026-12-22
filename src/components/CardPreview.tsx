@@ -9,6 +9,8 @@ interface CardPreviewProps {
   target: PeekTarget
   pinned: boolean
   canPlay: boolean
+  /** An elimination card you can't play yet: what it's waiting for (shown on a disabled Play button). */
+  waitingFor?: string | null
   /** Whether the trash button shows: your move, and today's discard not used yet. */
   canDiscard: boolean
   onPlay: () => void
@@ -16,7 +18,7 @@ interface CardPreviewProps {
   onClose: () => void
 }
 
-export function CardPreview({ target, pinned, canPlay, canDiscard, onPlay, onDiscard, onClose }: CardPreviewProps) {
+export function CardPreview({ target, pinned, canPlay, waitingFor, canDiscard, onPlay, onDiscard, onClose }: CardPreviewProps) {
   const def = cardDef(target.card)
   const closeRef = useRef<HTMLButtonElement>(null)
 
@@ -80,6 +82,12 @@ export function CardPreview({ target, pinned, canPlay, canDiscard, onPlay, onDis
         {canPlay && (
           <button type="button" className="btn btn--dev btn--wide" onClick={onPlay} tabIndex={pinned ? undefined : -1}>
             Play card
+          </button>
+        )}
+        {!canPlay && waitingFor && (
+          // An elimination card can't be played until the manager has played its target.
+          <button type="button" className="btn btn--dev btn--wide" disabled title={`Can't play until the manager has played ${waitingFor}`}>
+            Needs {waitingFor.replace(/^the manager’s /, '')}
           </button>
         )}
       </div>

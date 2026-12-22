@@ -1,6 +1,7 @@
 import type { GameState } from '../game/types'
 import { handKey, type BindPeek, type PeekKey } from '../lib/peek'
 import { Card } from './Card'
+import { canPlayCard } from '../game/engine'
 
 interface HandProps {
   state: GameState
@@ -24,6 +25,8 @@ export function Hand({ state, bindPeek, peekKey }: HandProps) {
             side="dev"
             variant="hand"
             lifted={lifted}
+            // An elimination card whose target the manager hasn't played yet: faded, can't be played.
+            className={canPlayCard(state, 'dev', card) ? undefined : 'is-unplayable'}
             style={{ zIndex: lifted ? 20 : i + 1 }}
             {...bindPeek(key)}
           />

@@ -5,19 +5,23 @@
  *   smart   you play the card that burns the most backlog without pushing tech debt to 100%
  */
 import { it } from 'vitest'
-import { MAX_DEBT, cardDef, createGame, reducer, whoseTurn } from './engine'
+import { MAX_DEBT, canPlayCard, cardDef, createGame, reducer, whoseTurn } from './engine'
 import { chooseManagerCard } from './ai'
 import type { CardInstance, GameState } from './types'
 
 type Strat = (s: GameState, r: () => number) => number
-const random: Strat = (s, r) => s.players.dev.hand[Math.floor(r() * s.players.dev.hand.length)].uid
+const playable = (s: GameState) => s.players.dev.hand.filter((c) => canPlayCard(s, 'dev', c))
+const random: Strat = (s, r) => {
+  const hand = playable(s)
+  return hand[Math.floor(r() * hand.length)].uid
+}
 // "Sensible" player: burn as much backlog as possible without pushing tech debt to 100%.
 const smart: Strat = (s) => {
   const score = (c: CardInstance) => {
     const { backlog, debt } = cardDef(c).impact
     return s.sprint.debt + debt >= MAX_DEBT ? 1000 : backlog + debt * 0.5
   }
-  return [...s.players.dev.hand].sort((a, b) => score(a) - score(b))[0].uid
+  return playable(s).sort((a, b) => score(a) - score(b))[0].uid
 }
 
 function run(strat: Strat, n: number) {

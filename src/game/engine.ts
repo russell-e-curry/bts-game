@@ -130,10 +130,44 @@ export function createGame(seed: number): GameState {
   return d
 }
 
+/**
+ * The other side's characters an elimination card could hit right now: those on the board, plus one
+ * they put on the table today (when you're answering it).
+ */
+function targetableCharacters(s: GameState, side: Side): CardDef[] {
+  const opp = other(side)
+  const defs = s.effects
+    .filter((e) => e.owner === opp)
+    .map((e) => cardDefByUid(s, e.sourceUid))
+    .filter((def): def is CardDef => def !== null && def.character)
+  const today = s.table[opp]
+  if (today && cardDef(today).character) defs.push(cardDef(today))
+  return defs
+}
+
+/** Whether an elimination card has its target in play: the other side has played that character and it's still there. */
+export function eliminationReady(s: GameState, side: Side, card: CardInstance): boolean {
+  const target = cardDef(card).eliminates
+  if (!target) return true
+  const chars = targetableCharacters(s, side)
+  return target.kind === 'named' ? chars.some((def) => isNamed(def, target.name)) : chars.length > 0
+}
+
+/**
+ * Whether `side` may play this card now. An elimination card needs its target in play. If nothing in
+ * the hand can be played (only eliminations with no targets), anything can, so the game never gets
+ * stuck; an elimination with no target then does nothing.
+ */
+export function canPlayCard(s: GameState, side: Side, card: CardInstance): boolean {
+  if (eliminationReady(s, side, card)) return true
+  return !s.players[side].hand.some((c) => eliminationReady(s, side, c))
+}
+
 function playCard(state: GameState, side: Side, uid: number): GameState {
   if (whoseTurn(state) !== side) return state
   const idx = state.players[side].hand.findIndex((c) => c.uid === uid)
   if (idx < 0) return state
+  if (!canPlayCard(state, side, state.players[side].hand[idx])) return state
 
   const d = structuredClone(state)
   const [card] = d.players[side].hand.splice(idx, 1)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CARDS, DECKS } from './catalog'
-import { HAND_SIZE, MAX_DEBT, SPRINT_DAYS, START_BACKLOG, createGame, reducer, whoseTurn } from './engine'
+import { HAND_SIZE, MAX_DEBT, SPRINT_DAYS, START_BACKLOG, canPlayCard, createGame, reducer, whoseTurn } from './engine'
 import { chooseManagerCard } from './ai'
 import type { CardDef, GameState, Impact, Side } from './types'
 
@@ -42,11 +42,14 @@ const devPlay = (s: GameState, defId: string) =>
 const mgrPlay = (s: GameState, defId: string) =>
   reducer(s, { type: 'play', side: 'mgr', uid: s.players.mgr.hand.find((c) => c.defId === defId)!.uid })
 
-/** Play a whole game with the first card in your hand each time. */
+/** The first card in your hand you're allowed to play. */
+const firstPlayable = (s: GameState) => s.players.dev.hand.find((c) => canPlayCard(s, 'dev', c))!
+
+/** Play a whole game with the first playable card in your hand each time. */
 function playOut(seed: number): GameState {
   let s = createGame(seed)
   for (let i = 0; i < 500 && s.phase !== 'over'; i++) {
-    if (whoseTurn(s) === 'dev') s = reducer(s, { type: 'play', side: 'dev', uid: s.players.dev.hand[0].uid })
+    if (whoseTurn(s) === 'dev') s = reducer(s, { type: 'play', side: 'dev', uid: firstPlayable(s).uid })
     else if (whoseTurn(s) === 'mgr') s = reducer(s, { type: 'managerMove' })
     else s = reducer(s, { type: 'nextRound' })
   }
@@ -132,7 +135,7 @@ describe('discarding', () => {
     let s = createGame(3)
     s = reducer(s, { type: 'discard', side: 'dev', uid: s.players.dev.hand[0].uid })
     expect(reducer(s, { type: 'discard', side: 'dev', uid: s.players.dev.hand[0].uid })).toBe(s)
-    s = reducer(s, { type: 'play', side: 'dev', uid: s.players.dev.hand[0].uid })
+    s = reducer(s, { type: 'play', side: 'dev', uid: firstPlayable(s).uid })
     expect(whoseTurn(s)).toBe('mgr')
     expect(reducer(s, { type: 'discard', side: 'dev', uid: s.players.dev.hand[0].uid })).toBe(s)
     s = reducer(reducer(s, { type: 'managerMove' }), { type: 'nextRound' })
@@ -235,6 +238,37 @@ describe('elimination', () => {
     s = mgrPlay(devPlay(s, 'test/intern'), 'test/nephew')
     s = nextDay(s, 'test/reorg', 'test/scope')
     expect(onBoard(s)).toEqual(['test/intern'])
+  })
+
+  it('can’t be played until the other side has played its target', () => {
+    let s = rig(createGame(1), ['test/lunch', 'test/burn'], ['test/scope'])
+    const lunch = s.players.dev.hand[0]
+    expect(canPlayCard(s, 'dev', lunch)).toBe(false)
+    expect(reducer(s, { type: 'play', side: 'dev', uid: lunch.uid })).toBe(s)
+    // The manager plays the nephew; the next day Team Lunch can be played.
+    s = rig(s, ['test/burn'], ['test/nephew'])
+    s = mgrPlay(devPlay(s, 'test/burn'), 'test/nephew')
+    s = rig(reducer(s, { type: 'nextRound' }), ['test/lunch', 'test/burn'], ['test/scope'])
+    expect(canPlayCard(s, 'dev', s.players.dev.hand[0])).toBe(true)
+  })
+
+  it('can answer a character played the same day', () => {
+    let s = rig(createGame(1), ['test/intern'], ['test/fire-intern', 'test/scope'])
+    expect(canPlayCard(s, 'mgr', s.players.mgr.hand[0])).toBe(false)
+    s = devPlay(s, 'test/intern')
+    expect(canPlayCard(s, 'mgr', s.players.mgr.hand[0])).toBe(true)
+  })
+
+  it('lets anything be played when nothing else can, so the game never gets stuck', () => {
+    const s = rig(createGame(1), ['test/lunch', 'test/reorg'], ['test/scope'])
+    expect(s.players.dev.hand.every((c) => canPlayCard(s, 'dev', c))).toBe(true)
+  })
+
+  it('the manager never plays an elimination whose target isn’t in play', () => {
+    for (let round = 1; round <= 20; round++) {
+      const s = { ...rig(createGame(round), ['test/burn'], ['test/fire-intern', 'test/scope', 'test/rush']), round }
+      expect(chooseManagerCard(s)?.defId).not.toBe('test/fire-intern')
+    }
   })
 
   it('does nothing when its target isn’t on the board', () => {
