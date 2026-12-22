@@ -61,10 +61,11 @@ export function CardPreview({ target, pinned, canPlay, waitingFor, canDiscard, o
               </div>
             </div>
           ) : (
+            // Only the numbers the card actually changes get a pill.
             <div className="bigcard__stats" role="group" aria-label={`What this card does: ${describeImpact(def.impact) || 'no effect on the sprint'}${def.character ? ', every day' : ''}`}>
-              <StatTile label="Backlog" value={def.impact.backlog} good={def.impact.backlog < 0} />
-              <StatTile label="Tech debt" value={def.impact.debt} good={def.impact.debt < 0} />
-              <StatTile label="Burnout" value={def.impact.burnout} good={def.impact.burnout < 0} />
+              {def.impact.backlog !== 0 && <StatTile label="Backlog" value={def.impact.backlog} good={def.impact.backlog < 0} />}
+              {def.impact.debt !== 0 && <StatTile label="Tech debt" value={def.impact.debt} good={def.impact.debt < 0} />}
+              {def.impact.burnout !== 0 && <StatTile label="Burnout" value={def.impact.burnout} good={def.impact.burnout < 0} />}
               {def.impact.days !== 0 && <StatTile label="Sprint" value={def.impact.days} good={def.impact.days > 0} />}
             </div>
           )}
@@ -96,7 +97,7 @@ export function CardPreview({ target, pinned, canPlay, waitingFor, canDiscard, o
   )
 }
 
-/** One of the card's numbers, on one line: a label, and the signed change in green (helps you), red (hurts you) or grey (none). */
+/** One of the card's numbers, on one line: a label, and the signed change in green (helps you) or red (hurts you). */
 function StatTile({ label, value, good }: { label: string; value: number; good: boolean }) {
   const tone = value === 0 ? 'is-none' : good ? 'is-good' : 'is-bad'
   const shown = value === 0 ? '—' : `${value > 0 ? '+' : '−'}${Math.abs(value)}`
