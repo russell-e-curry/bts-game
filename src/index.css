@@ -117,15 +117,15 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .sprint {
   flex: none; margin: var(--gap-y) 12px 0; padding: 7px 12px; background: var(--surface);
   border: 1px solid var(--line); border-radius: 12px;
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
 }
 .stat { position: relative; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .stat__label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .stat__value { font-family: var(--mono); font-size: 17px; font-weight: 700; line-height: 1.15; white-space: nowrap; }
 .stat__value small { font-size: 11px; font-weight: 400; color: var(--muted); }
 /* Debt gets louder as it gets dangerous: amber from 50%, red from 75%. */
-.stat.is-warn .stat__value--debt { color: #fbbf24; }
-.stat.is-danger .stat__value--debt { color: #f87171; }
+.stat.is-warn .stat__value--level { color: #fbbf24; }
+.stat.is-danger .stat__value--level { color: #f87171; }
 
 /* A round's change rises a little in its column, on the label row, and fades (staying inside the bar). */
 @keyframes delta-rise {
@@ -353,12 +353,15 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .bigcard__text { flex: 0 1 auto; min-height: 0; overflow: hidden; margin: 0; font-size: 15px; line-height: 1.45; }
 /* The card's numbers sit at the bottom of the card, under any spare space. */
 /* The card's numbers: one slim row pinned to the bottom of the card, under any spare space. */
-.bigcard__stats { flex: none; margin-top: auto; display: flex; gap: 6px; }
+.bigcard__stats { flex: none; margin-top: auto; display: flex; gap: 5px; }
 .stat-tile {
-  flex: 1 1 0; min-width: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 6px;
-  padding: 5px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line);
+  flex: 1 1 0; min-width: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 4px;
+  padding: 5px 6px; border-radius: 8px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line);
 }
-.stat-tile__label { font-family: var(--mono); font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.stat-tile__label {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); white-space: nowrap;
+}
 .stat-tile__value { font-family: var(--mono); font-size: 14px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
 .stat-tile.is-good { background: rgba(74, 222, 128, 0.07); border-color: rgba(74, 222, 128, 0.3); }
 .stat-tile.is-good .stat-tile__value { color: #4ade80; }

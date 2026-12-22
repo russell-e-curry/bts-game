@@ -11,7 +11,7 @@ interface CardPreviewProps {
   canPlay: boolean
   /** An elimination card you can't play yet: what it's waiting for (shown on a disabled Play button). */
   waitingFor?: string | null
-  /** Whether the trash button shows: your move, and today's discard not used yet. */
+  /** Whether the trash button shows: on your move (each discard costs burnout). */
   canDiscard: boolean
   onPlay: () => void
   onDiscard: () => void
@@ -63,7 +63,8 @@ export function CardPreview({ target, pinned, canPlay, waitingFor, canDiscard, o
           ) : (
             <div className="bigcard__stats" role="group" aria-label={`What this card does: ${describeImpact(def.impact) || 'no effect on the sprint'}${def.character ? ', every day' : ''}`}>
               <StatTile label="Backlog" value={def.impact.backlog} good={def.impact.backlog < 0} />
-              <StatTile label="Tech debt" value={def.impact.debt} good={def.impact.debt < 0} />
+              <StatTile label="Debt" value={def.impact.debt} good={def.impact.debt < 0} />
+              <StatTile label="Burnout" value={def.impact.burnout} good={def.impact.burnout < 0} />
               {def.impact.days !== 0 && <StatTile label="Sprint" value={def.impact.days} good={def.impact.days > 0} />}
             </div>
           )}
@@ -75,7 +76,7 @@ export function CardPreview({ target, pinned, canPlay, waitingFor, canDiscard, o
           Close
         </button>
         {canDiscard && (
-          <button type="button" className="btn btn--ghost btn--icon" onClick={onDiscard} aria-label="Discard this card and draw a new one" title="Discard and draw a new card (once a day)">
+          <button type="button" className="btn btn--ghost btn--icon" onClick={onDiscard} aria-label="Discard this card and draw a new one, for 10% burnout" title="Discard and draw a new card (+10% burnout)">
             <TrashIcon />
           </button>
         )}

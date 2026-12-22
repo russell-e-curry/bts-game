@@ -8,6 +8,8 @@ export interface Impact {
   backlog?: number
   debt?: number
   days?: number
+  /** Your burnout, in percentage points. */
+  burnout?: number
 }
 
 /** The shared sprint both players fight over. */
@@ -18,6 +20,8 @@ export interface Sprint {
   debt: number
   /** Days left in the sprint. Each round is a day; at 0 the deadline is missed. */
   daysLeft: number
+  /** Your burnout, 0–100%. Discarding adds to it, and so do some cards. At 100% you're burned out. */
+  burnout: number
 }
 
 export interface CardDef {
@@ -69,8 +73,6 @@ export interface PlayerState {
   hand: CardInstance[]
   drawPile: CardInstance[]
   discard: CardInstance[]
-  /** Whether this side has used its one discard (trash a card from hand, draw a new one) today. */
-  discardedToday: boolean
 }
 
 export type Phase = 'lead' | 'respond' | 'result' | 'over'
@@ -97,6 +99,8 @@ export interface GameState {
   sprint: Sprint
   table: Record<Side, CardInstance | null>
   effects: ActiveEffect[]
+  /** How many cards you've discarded this game (each one cost burnout). */
+  discards: number
   /** Uids of character cards that have been eliminated: out of the game for good. */
   eliminated: number[]
   /** Newest first. */
@@ -104,12 +108,12 @@ export interface GameState {
   lastRound: RoundRecord | null
   winner: Side | null
   /** Why the game ended: you shipped, production went down, or the deadline passed. */
-  ending: 'shipped' | 'outage' | 'deadline' | null
+  ending: 'shipped' | 'outage' | 'burnout' | 'deadline' | null
 }
 
 export type Action =
   | { type: 'play'; side: Side; uid: number }
-  /** Trash a card from your hand and draw a new one: once a day, on your turn, without using your play. */
+  /** Trash a card from your hand and draw a new one: on your turn, as often as you like, for +10% burnout each. */
   | { type: 'discard'; side: Side; uid: number }
   | { type: 'managerMove' }
   | { type: 'nextRound' }

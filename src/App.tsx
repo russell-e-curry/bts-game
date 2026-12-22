@@ -60,7 +60,7 @@ export default function App() {
       pinned={peek!.pinned}
       canPlay={target.source === 'hand' && myMove && canPlayCard(state, 'dev', target.card)}
       waitingFor={target.source === 'hand' && myMove && !canPlayCard(state, 'dev', target.card) ? eliminationTarget(cardDef(target.card)) : null}
-      canDiscard={target.source === 'hand' && myMove && !state.players.dev.discardedToday}
+      canDiscard={target.source === 'hand' && myMove}
       onPlay={playPeeked}
       onDiscard={discardPeeked}
       onClose={close}
@@ -74,7 +74,7 @@ export default function App() {
         <h1 className="sr-only">Beat the Sprint</h1>
         <ManagerRow hand={state.players.mgr.hand} onMenu={() => setMenuOpen(true)} />
         <div className="board">
-          <SprintBar sprint={state.sprint} lastRound={state.lastRound} />
+          <SprintBar sprint={state.sprint} lastRound={state.lastRound} discards={state.discards} />
           <Table state={state} bindPeek={bind} peekKey={peekKey} glow={outro?.stage === 'glow'}>
             <History history={state.history} effects={state.effects} eliminated={state.eliminated} bindPeek={bind} peekKey={peekKey} onDragStart={close} pendingRound={pendingRound} />
           </Table>

@@ -10,6 +10,10 @@ export const START_BACKLOG = 100
 export const SPRINT_DAYS = 10
 /** Production goes down when tech debt reaches this. */
 export const MAX_DEBT = 100
+/** You're burned out when burnout reaches this. */
+export const MAX_BURNOUT = 100
+/** Burnout each discard costs. */
+export const BURNOUT_PER_DISCARD = 10
 
 export const other = (side: Side): Side => (side === 'dev' ? 'mgr' : 'dev')
 
@@ -39,7 +43,7 @@ function cardDefByUid(s: GameState, uid: number): CardDef | null {
   return null
 }
 
-const full = (impact: Impact): Required<Impact> => ({ backlog: impact.backlog ?? 0, debt: impact.debt ?? 0, days: impact.days ?? 0 })
+const full = (impact: Impact): Required<Impact> => ({ backlog: impact.backlog ?? 0, debt: impact.debt ?? 0, days: impact.days ?? 0, burnout: impact.burnout ?? 0 })
 
 // ---------------------------------------------------------------------------
 // Internal helpers. They mutate a draft that the reducer has already cloned.
@@ -74,6 +78,7 @@ function addImpact(total: Required<Impact>, impact: Required<Impact>): void {
   total.backlog += impact.backlog
   total.debt += impact.debt
   total.days += impact.days
+  total.burnout += impact.burnout
 }
 
 /** Applies a round's combined change, so the order the cards resolve in doesn't matter. */
@@ -82,12 +87,14 @@ function applyImpact(d: GameState, impact: Required<Impact>): void {
   sp.backlog = Math.max(0, sp.backlog + impact.backlog)
   sp.debt = Math.min(MAX_DEBT, Math.max(0, sp.debt + impact.debt))
   sp.daysLeft = Math.max(0, sp.daysLeft + impact.days)
+  sp.burnout = Math.min(MAX_BURNOUT, Math.max(0, sp.burnout + impact.burnout))
 }
 
-/** Ends the game if the sprint is over. Production going down beats shipping on the same day. */
+/** Ends the game if the sprint is over. Production going down, or burning out, beats shipping on the same day. */
 function checkGameOver(d: GameState): boolean {
   const sp = d.sprint
   if (sp.debt >= MAX_DEBT) d.ending = 'outage'
+  else if (sp.burnout >= MAX_BURNOUT) d.ending = 'burnout'
   else if (sp.backlog <= 0) d.ending = 'shipped'
   else if (sp.daysLeft <= 0) d.ending = 'deadline'
   else return false
@@ -106,12 +113,13 @@ export function createGame(seed: number): GameState {
     leader: 'dev',
     phase: 'lead',
     players: {
-      dev: { hand: [], drawPile: [], discard: [], discardedToday: false },
-      mgr: { hand: [], drawPile: [], discard: [], discardedToday: false },
+      dev: { hand: [], drawPile: [], discard: [] },
+      mgr: { hand: [], drawPile: [], discard: [] },
     },
-    sprint: { backlog: START_BACKLOG, debt: 0, daysLeft: SPRINT_DAYS },
+    sprint: { backlog: START_BACKLOG, debt: 0, daysLeft: SPRINT_DAYS, burnout: 0 },
     table: { dev: null, mgr: null },
     effects: [],
+    discards: 0,
     eliminated: [],
     history: [],
     lastRound: null,
@@ -197,7 +205,7 @@ function resolveRound(d: GameState): void {
   const mgrCard = d.table.mgr!
   const played = [['dev', devCard], ['mgr', mgrCard]] as const
 
-  const delta: Required<Impact> = { backlog: 0, debt: 0, days: 0 }
+  const delta: Required<Impact> = { backlog: 0, debt: 0, days: 0, burnout: 0 }
   addImpact(delta, cardDef(devCard).impact)
   addImpact(delta, cardDef(mgrCard).impact)
 
@@ -256,16 +264,19 @@ function resolveRound(d: GameState): void {
     mgr: mgrCard,
     delta,
     eliminated,
-    summary: `Backlog ${sp.backlog} points (${signed(delta.backlog)}), tech debt ${sp.debt}% (${signed(delta.debt)}), ${sp.daysLeft} ${sp.daysLeft === 1 ? 'day' : 'days'} left.`,
+    summary: `Backlog ${sp.backlog} points (${signed(delta.backlog)}), tech debt ${sp.debt}% (${signed(delta.debt)}), burnout ${sp.burnout}% (${signed(delta.burnout)}), ${sp.daysLeft} ${sp.daysLeft === 1 ? 'day' : 'days'} left.`,
   }
   d.history.unshift(record)
   d.lastRound = record
   if (!checkGameOver(d)) d.phase = 'result'
 }
 
-/** Trash a card from hand and draw a replacement. Once a day, on your own turn; it doesn't use your play. */
+/**
+ * Trash a card from hand and draw a replacement, on your own turn, as often as you like. It doesn't use
+ * your play, but each one adds to your burnout (and can burn you out).
+ */
 function discardCard(state: GameState, side: Side, uid: number): GameState {
-  if (whoseTurn(state) !== side || state.players[side].discardedToday) return state
+  if (whoseTurn(state) !== side) return state
   const idx = state.players[side].hand.findIndex((c) => c.uid === uid)
   if (idx < 0) return state
   const d = structuredClone(state)
@@ -274,7 +285,11 @@ function discardCard(state: GameState, side: Side, uid: number): GameState {
   // Draw before the trashed card goes on the discard pile, so it can't come straight back.
   drawUpTo(d, side, HAND_SIZE)
   p.discard.push(card)
-  p.discardedToday = true
+  if (side === 'dev') {
+    d.discards += 1
+    d.sprint.burnout = Math.min(MAX_BURNOUT, d.sprint.burnout + BURNOUT_PER_DISCARD)
+    checkGameOver(d)
+  }
   return d
 }
 
@@ -291,8 +306,6 @@ function nextRound(state: GameState): GameState {
   }
   d.round += 1
   d.leader = other(d.leader)
-  d.players.dev.discardedToday = false
-  d.players.mgr.discardedToday = false
   d.phase = 'lead'
   d.lastRound = null
   drawUpTo(d, 'dev', HAND_SIZE)

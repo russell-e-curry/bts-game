@@ -4,7 +4,7 @@ const signed = (n: number) => (n > 0 ? `+${n}` : `−${Math.abs(n)}`)
 
 export interface ImpactTag {
   text: string
-  /** Good for you: burns backlog, pays down debt, or adds days. */
+  /** Good for you: burns backlog, pays down debt, adds days, or eases burnout. */
   good: boolean
 }
 
@@ -14,6 +14,7 @@ export function impactTags(impact: Required<Impact>): ImpactTag[] {
   if (impact.backlog) tags.push({ text: `${signed(impact.backlog)} pts`, good: impact.backlog < 0 })
   if (impact.debt) tags.push({ text: `${signed(impact.debt)}% debt`, good: impact.debt < 0 })
   if (impact.days) tags.push({ text: `${signed(impact.days)} ${Math.abs(impact.days) === 1 ? 'day' : 'days'}`, good: impact.days > 0 })
+  if (impact.burnout) tags.push({ text: `${signed(impact.burnout)}% burnout`, good: impact.burnout < 0 })
   return tags
 }
 
@@ -23,6 +24,7 @@ export function describeImpact(impact: Required<Impact>): string {
   if (impact.backlog) parts.push(`${signed(impact.backlog)} backlog`)
   if (impact.debt) parts.push(`${signed(impact.debt)}% tech debt`)
   if (impact.days) parts.push(`${signed(impact.days)} ${Math.abs(impact.days) === 1 ? 'day' : 'days'}`)
+  if (impact.burnout) parts.push(`${signed(impact.burnout)}% burnout`)
   return parts.join(' · ')
 }
 

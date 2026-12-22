@@ -13,12 +13,13 @@ import type { CardDef, Side } from './types'
  *   backlog      change to the backlog when played: negative burns points, positive adds scope
  *   techDebt     change to tech debt (percentage points) when played
  *   days         change to the days left in the sprint when played
+ *   burnout      change to your burnout (percentage points) when played, whichever side's card it is
  *   action       "Character": the card stays on the board once played, and its changes repeat every day
  *                "Eliminate" (or "type": "Eliminate") with a "target": takes a character off the board
  *                instead of changing the backlog or tech debt:
  *                  { "selector": "Named", "name": "DevOps Guy" }  that character (title or "character")
  *                  { "selector": "Last" }                         the other side's latest character
- * Any other field (category, other actions, burnout, milestones, storyPoints, target, …) is kept on the
+ * Any other field (category, other actions, milestones, storyPoints, target, …) is kept on the
  * card for later rules but has no effect yet.
  *
  * A card whose title still starts with "TODO" is left out of the decks.
@@ -29,6 +30,7 @@ export interface CardJson {
   backlog?: number
   techDebt?: number
   days?: number
+  burnout?: number
   [field: string]: unknown
 }
 
@@ -48,7 +50,7 @@ function toCard(path: string, json: CardJson): CardDef | null {
   }
   if (json.title.trim().toUpperCase().startsWith('TODO')) return null
 
-  const number = (field: 'backlog' | 'techDebt' | 'days') => {
+  const number = (field: 'backlog' | 'techDebt' | 'days' | 'burnout') => {
     const value = json[field]
     if (value === undefined) return 0
     if (typeof value !== 'number' || !Number.isFinite(value)) {
@@ -66,7 +68,9 @@ function toCard(path: string, json: CardJson): CardDef | null {
     text: json.description,
     image: `/cards/${folder}/${name}.webp`,
     // An elimination card does only that: its backlog and tech debt numbers are ignored.
-    impact: eliminates ? { backlog: 0, debt: 0, days: 0 } : { backlog: number('backlog'), debt: number('techDebt'), days: number('days') },
+    impact: eliminates
+      ? { backlog: 0, debt: 0, days: 0, burnout: 0 }
+      : { backlog: number('backlog'), debt: number('techDebt'), days: number('days'), burnout: number('burnout') },
     character: json.action === 'Character',
     eliminates,
     data: json,
