@@ -355,6 +355,8 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 /* The card's numbers: one slim row pinned to the bottom of the card, under any spare space. */
 .bigcard__stats { flex: none; margin-top: auto; display: flex; gap: 5px; }
 .bigcard__stats:empty { display: none; }
+/* Under a character's numbers: they repeat every day. */
+.bigcard__daily { flex: none; margin: 0; font-family: var(--mono); font-size: 12px; line-height: 1.3; color: var(--live); }
 .stat-tile {
   flex: 1 1 0; min-width: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 4px;
   padding: 5px 6px; border-radius: 8px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line);

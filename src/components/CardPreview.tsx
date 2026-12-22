@@ -74,6 +74,10 @@ export function CardPreview({ target, pinned, canPlay, playBlocked, notOnBoard, 
               {def.impact.days !== 0 && <StatTile label="Sprint" value={def.impact.days} good={def.impact.days > 0} />}
             </div>
           )}
+          {/* A character with numbers: they apply again every day it's on the board. */}
+          {def.character && !def.eliminates && Object.values(def.impact).some((v) => v !== 0) && (
+            <p className="bigcard__daily">Character card, values apply each turn</p>
+          )}
         </footer>
       </article>
       {/* On a dark panel under the card: Close, plus Discard and Play for a card in your hand when it's your move. */}
