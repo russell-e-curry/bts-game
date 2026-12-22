@@ -213,15 +213,6 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
   position: relative; flex: 0 1 auto; width: 100%; aspect-ratio: 4 / 3; min-height: 0; overflow: hidden; background: #0b0d10;
 }
 .card__art img { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* What the card does to the sprint, stacked in the art's top-left corner: green helps you, red hurts. */
-.card__tags { position: absolute; top: 4px; left: 4px; right: 4px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
-.card__tag {
-  padding: 2px 5px; border-radius: 6px; background: rgba(14, 16, 20, 0.88);
-  font-family: var(--mono); font-size: 11px; font-weight: 700; line-height: 1.2; white-space: nowrap;
-  max-width: 100%; overflow: hidden; text-overflow: ellipsis;
-}
-.card__tag.is-good { color: #4ade80; }
-.card__tag.is-bad { color: #f87171; }
 .card__bottom { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 5px 7px 6px; }
 .card__text {
   font-size: 11px; line-height: 1.3; color: var(--muted);
@@ -240,7 +231,7 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 /* An eliminated character, in the history: faded and greyed, no longer gold. */
 .card.card.is-eliminated { opacity: 0.4; filter: grayscale(0.85); border-color: var(--line); animation: none; }
 
-.card--hand { width: var(--hand-w); height: var(--hand-h); transition: transform 0.15s ease, border-color 0.15s; }
+.card--hand { position: relative; z-index: var(--hand-z, 1); width: var(--hand-w); height: var(--hand-h); transition: transform 0.15s ease, border-color 0.15s; }
 .card--hand + .card--hand { margin-left: -22px; }
 .hand--loose .card--hand + .card--hand { margin-left: -6px; }
 /* Keep text clear of the neighbouring card that overlaps this one. */
@@ -248,7 +239,8 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .hand--loose .card--hand:not(:last-child) :is(.card__top, .card__bottom) { padding-right: 8px; }
 .card--hand .card__title { hyphens: manual; overflow-wrap: break-word; }
 .card--hand.is-lifted { transform: translateY(-14px); border-color: var(--dev); }
-@media (hover: hover) { .card--hand:hover { transform: translateY(-14px); border-color: var(--dev); } }
+/* Hovering a card lifts it and brings it in front of its neighbours, so the whole card shows; moving on puts it back. */
+@media (hover: hover) { .card--hand:hover { z-index: 30; transform: translateY(-14px); border-color: var(--dev); } }
 
 .card--table { width: var(--slot-w); height: var(--slot-fit); }
 .card--table.card--dev { background: var(--dev-bg); border-color: var(--dev); }

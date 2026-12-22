@@ -2,6 +2,7 @@ import type { GameState } from '../game/types'
 import { handKey, type BindPeek, type PeekKey } from '../lib/peek'
 import { Card } from './Card'
 import { canPlayCard } from '../game/engine'
+import type { CSSProperties } from 'react'
 
 interface HandProps {
   state: GameState
@@ -27,7 +28,8 @@ export function Hand({ state, bindPeek, peekKey }: HandProps) {
             lifted={lifted}
             // An elimination card whose target the manager hasn't played yet: faded, can't be played.
             className={canPlayCard(state, 'dev', card) ? undefined : 'is-unplayable'}
-            style={{ zIndex: lifted ? 20 : i + 1 }}
+            // Stacking order, as a variable so hovering can bring a card to the front (see .card--hand:hover).
+            style={{ '--hand-z': lifted ? 20 : i + 1 } as CSSProperties}
             {...bindPeek(key)}
           />
         )

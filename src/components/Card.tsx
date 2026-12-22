@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes, CSSProperties, SyntheticEvent } from 'react'
 import { CARD_BACKS } from '../game/catalog'
 import { cardDef } from '../game/engine'
 import type { CardInstance, Side } from '../game/types'
-import { describeCard, eliminationTarget, impactTags } from '../lib/impact'
+import { describeCard } from '../lib/impact'
 import { SkullIcon } from './icons'
 
 interface CardProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -20,15 +20,12 @@ interface CardProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 /**
  * Card face, in three rows:
  *   top     title
- *   middle  card art (cropped to fit), with what the card does to the sprint on it
+ *   middle  card art (cropped to fit)
  *   bottom  description
  * History cards (variant "mini") use the same face and size as table cards.
  */
 export function Card({ card, side, variant, lifted, live, eliminated, label, className, style, ...rest }: CardProps) {
   const def = cardDef(card)
-  const target = eliminationTarget(def)
-  // An elimination card shows its target instead of numbers: good for you if it's yours.
-  const tags = target ? [{ text: `✕ ${def.eliminates?.kind === 'named' ? target : 'Latest character'}`, good: side === 'dev' }] : impactTags(def.impact)
   const classes = [
     'card',
     `card--${variant}`,
@@ -50,13 +47,6 @@ export function Card({ card, side, variant, lifted, live, eliminated, label, cla
       </span>
       <span className="card__art">
         <img src={def.image} alt="" draggable={false} decoding="async" onError={showBack(side)} />
-        {tags.length > 0 && (
-          <span className="card__tags" aria-hidden="true">
-            {tags.map((t) => (
-              <span key={t.text} className={`card__tag ${t.good ? 'is-good' : 'is-bad'}`}>{t.text}</span>
-            ))}
-          </span>
-        )}
       </span>
       <span className="card__bottom">
         <span className="card__text">{def.text}</span>
