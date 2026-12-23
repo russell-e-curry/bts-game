@@ -12,6 +12,8 @@ import { useGame } from './hooks/useGame'
 import { notOnBoardMessage } from './lib/impact'
 import { useManagerFlip } from './hooks/useManagerFlip'
 import { useRoundOutro } from './hooks/useRoundOutro'
+import { useSounds } from './hooks/useSounds'
+import { disintegrate } from './lib/disintegrate'
 import { resolvePeek, usePeek } from './lib/peek'
 
 export default function App() {
@@ -28,9 +30,13 @@ export default function App() {
     if (target?.source === 'hand') play(target.card.uid)
     close()
   }, [target, play, close])
-  // Trash the open card and draw a new one; the preview closes since that card is gone.
+  // Trash the open card and draw a new one; the preview closes and the card dissolves where it was.
   const discardPeeked = useCallback(() => {
-    if (target?.source === 'hand') discard(target.card.uid)
+    if (target?.source === 'hand') {
+      const open = document.querySelector<HTMLElement>('.bigcard')
+      if (open) disintegrate(open)
+      discard(target.card.uid)
+    }
     close()
   }, [target, discard, close])
 
@@ -42,6 +48,7 @@ export default function App() {
   // End of a round: your card glows, both cards fly into the history, then the next round starts.
   const outro = useRoundOutro(state, onNextRound)
   useManagerFlip(state)
+  useSounds(state)
   const pendingRound = outro && outro.stage !== 'done' ? outro.round : undefined
   const showGameOver = state.phase === 'over' && (!state.lastRound || outro?.stage === 'done')
 
