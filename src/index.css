@@ -238,6 +238,8 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .card.card.is-eliminated { opacity: 0.4; filter: grayscale(0.85); border-color: var(--line); animation: none; }
 
 .card--hand { position: relative; z-index: var(--hand-z, 1); width: var(--hand-w); height: var(--hand-h); transition: transform 0.15s ease, border-color 0.15s; }
+/* The back of a newly drawn card, until it turns over (see useDrawIn). */
+.card__back { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .card--hand + .card--hand { margin-left: -22px; }
 .hand--loose .card--hand + .card--hand { margin-left: -6px; }
 /* Keep text clear of the neighbouring card that overlaps this one. */

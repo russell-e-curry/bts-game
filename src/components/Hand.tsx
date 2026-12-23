@@ -25,6 +25,7 @@ export function Hand({ state, bindPeek, peekKey }: HandProps) {
             side="dev"
             variant="hand"
             lifted={lifted}
+            data-hand-card={card.uid}
             // Stacking order, as a variable so hovering can bring a card to the front (see .card--hand:hover).
             style={{ '--hand-z': lifted ? 20 : i + 1 } as CSSProperties}
             {...bindPeek(key)}

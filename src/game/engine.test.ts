@@ -133,6 +133,14 @@ describe('discarding', () => {
     expect(whoseTurn(s)).toBe('dev') // still your move
   })
 
+  it('puts the new card where the trashed one was', () => {
+    const s = createGame(3)
+    const before = s.players.dev.hand.map((c) => c.uid)
+    const after = reducer(s, { type: 'discard', side: 'dev', uid: before[1] }).players.dev.hand.map((c) => c.uid)
+    expect(before).not.toContain(after[1])
+    expect(after).toEqual([before[0], after[1], ...before.slice(2)])
+  })
+
   it('can be done as often as you like on your turn, for burnout each time', () => {
     let s = createGame(3)
     for (let i = 1; i <= 3; i++) {

@@ -283,7 +283,10 @@ function discardCard(state: GameState, side: Side, uid: number): GameState {
   const p = d.players[side]
   const [card] = p.hand.splice(idx, 1)
   // Draw before the trashed card goes on the discard pile, so it can't come straight back.
+  const kept = p.hand.length
   drawUpTo(d, side, HAND_SIZE)
+  // The replacement takes the trashed card's place in the hand, so the other cards stay put.
+  p.hand.splice(idx, 0, ...p.hand.splice(kept))
   p.discard.push(card)
   if (side === 'dev') {
     d.discards += 1

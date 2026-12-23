@@ -15,6 +15,8 @@ interface CardProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** A character on the board (shown in the history): glows, because its changes repeat every day. */
   live?: boolean
   label?: string
+  /** Marks a hand card with its uid, so a newly drawn one can be animated in (see useDrawIn). */
+  'data-hand-card'?: number
 }
 
 /**

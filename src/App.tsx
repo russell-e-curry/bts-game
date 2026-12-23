@@ -8,6 +8,7 @@ import { GameOver, Menu } from './components/Overlays'
 import { SprintBar } from './components/SprintBar'
 import { Table } from './components/Table'
 import { canPlayCard, cardDef, eliminationReady, whoseTurn } from './game/engine'
+import { useDrawIn } from './hooks/useDrawIn'
 import { useGame } from './hooks/useGame'
 import { notOnBoardMessage } from './lib/impact'
 import { useManagerFlip } from './hooks/useManagerFlip'
@@ -48,6 +49,7 @@ export default function App() {
   // End of a round: your card glows, both cards fly into the history, then the next round starts.
   const outro = useRoundOutro(state, onNextRound)
   useManagerFlip(state)
+  useDrawIn(state)
   useSounds(state)
   const pendingRound = outro && outro.stage !== 'done' ? outro.round : undefined
   const showGameOver = state.phase === 'over' && (!state.lastRound || outro?.stage === 'done')
