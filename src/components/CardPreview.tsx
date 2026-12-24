@@ -76,7 +76,7 @@ export function CardPreview({ target, pinned, canPlay, playBlocked, notOnBoard, 
           )}
           {/* A character with numbers: they apply again every day it's on the board. */}
           {def.character && !def.eliminates && Object.values(def.impact).some((v) => v !== 0) && (
-            <p className="bigcard__daily">Character card, values apply each turn</p>
+            <p className="bigcard__daily">Character - Applies Each Turn</p>
           )}
         </footer>
       </article>
