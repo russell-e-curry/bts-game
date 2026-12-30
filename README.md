@@ -17,7 +17,7 @@ npm run lint       # oxlint
 
 - Both players hold 5 cards, refilled from their own deck at the end of each round.
   An empty deck reshuffles its discard pile.
-- One player leads, the other responds. Who leads alternates every round (you lead round 1).
+- One player leads, the other responds. Who leads alternates every round (the manager leads round 1).
 - Higher power wins; the loser takes the difference as damage (minimum 2).
 - Quirks: `+3 if played second`, `wins ties`, `no damage if this loses`, `heal on win`,
   `self-damage on play`, and **lingering** effects that last several rounds

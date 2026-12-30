@@ -24,6 +24,11 @@ export function useDragScroll<T extends HTMLElement>(onDragStart?: () => void) {
       const s = state.current
       const el = ref.current
       if (!s.down || !el || e.pointerId !== s.pointerId) return
+      // The button was let go somewhere else (say, over a card preview), so this is just the mouse passing over.
+      if (!(e.buttons & 1)) {
+        s.down = false
+        return
+      }
       const dx = e.clientX - s.startX
       if (!s.moved && Math.abs(dx) < DRAG_THRESHOLD) return
       if (!s.moved) {

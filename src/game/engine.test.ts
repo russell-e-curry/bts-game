@@ -28,6 +28,9 @@ testCard('test/reorg', 'dev', {}, false, { kind: 'latest' })
 testCard('test/crunch', 'dev', { backlog: -5, burnout: 15 })
 testCard('test/meeting', 'mgr', { burnout: 10 }, true)
 
+/** A new game where you lead, for tests that need you to play first. (Real games start with the manager.) */
+const devFirst = (seed: number): GameState => ({ ...createGame(seed), leader: 'dev' })
+
 /** Replace both hands with specific cards so a round plays out predictably. */
 function rig(s: GameState, dev: string[], mgr: string[]): GameState {
   const d = structuredClone(s)
@@ -72,7 +75,7 @@ describe('decks', () => {
   })
 
   it('reshuffles the discard pile when the draw pile runs out', () => {
-    let s = rig(createGame(7), ['test/burn'], ['test/scope'])
+    let s = rig(devFirst(7), ['test/burn'], ['test/scope'])
     const total = (side: Side) => {
       const p = s.players[side]
       return p.hand.length + p.drawPile.length + p.discard.length + (s.table[side] ? 1 : 0)
@@ -88,12 +91,12 @@ describe('decks', () => {
 })
 
 describe('setup', () => {
-  it('deals a full hand to each side and lets you lead first', () => {
+  it('deals a full hand to each side and has the manager lead first', () => {
     const s = createGame(1)
     expect(s.players.dev.hand).toHaveLength(HAND_SIZE)
     expect(s.players.mgr.hand).toHaveLength(HAND_SIZE)
     expect(s.sprint).toEqual({ backlog: START_BACKLOG, debt: 0, daysLeft: SPRINT_DAYS, burnout: 0 })
-    expect(whoseTurn(s)).toBe('dev')
+    expect(whoseTurn(s)).toBe('mgr')
   })
 
   it('is reproducible from a seed', () => {
@@ -104,12 +107,12 @@ describe('setup', () => {
 
 describe('turn order', () => {
   it('ignores plays out of turn', () => {
-    const s = createGame(1)
+    const s = devFirst(1)
     expect(reducer(s, { type: 'play', side: 'mgr', uid: s.players.mgr.hand[0].uid })).toBe(s)
   })
 
   it('alternates who leads each day', () => {
-    let s = rig(createGame(1), ['test/burn'], ['test/scope'])
+    let s = rig(devFirst(1), ['test/burn'], ['test/scope'])
     s = devPlay(s, 'test/burn')
     expect(whoseTurn(s)).toBe('mgr')
     s = mgrPlay(s, 'test/scope')
@@ -122,7 +125,7 @@ describe('turn order', () => {
 
 describe('discarding', () => {
   it('trashes a card and draws a new one, without using your play', () => {
-    let s = createGame(3)
+    let s = devFirst(3)
     const card = s.players.dev.hand[0]
     const drawPile = s.players.dev.drawPile.length
     s = reducer(s, { type: 'discard', side: 'dev', uid: card.uid })
@@ -134,7 +137,7 @@ describe('discarding', () => {
   })
 
   it('puts the new card where the trashed one was', () => {
-    const s = createGame(3)
+    const s = devFirst(3)
     const before = s.players.dev.hand.map((c) => c.uid)
     const after = reducer(s, { type: 'discard', side: 'dev', uid: before[1] }).players.dev.hand.map((c) => c.uid)
     expect(before).not.toContain(after[1])
@@ -142,7 +145,7 @@ describe('discarding', () => {
   })
 
   it('can be done as often as you like on your turn, for burnout each time', () => {
-    let s = createGame(3)
+    let s = devFirst(3)
     for (let i = 1; i <= 3; i++) {
       s = reducer(s, { type: 'discard', side: 'dev', uid: s.players.dev.hand[0].uid })
       expect(s.sprint.burnout).toBe(i * BURNOUT_PER_DISCARD)
@@ -154,7 +157,7 @@ describe('discarding', () => {
   })
 
   it('burns you out at 100%', () => {
-    let s = withSprint(createGame(3), { burnout: 100 - BURNOUT_PER_DISCARD })
+    let s = withSprint(devFirst(3), { burnout: 100 - BURNOUT_PER_DISCARD })
     s = reducer(s, { type: 'discard', side: 'dev', uid: s.players.dev.hand[0].uid })
     expect(s.sprint.burnout).toBe(100)
     expect(s.phase).toBe('over')
@@ -165,20 +168,20 @@ describe('discarding', () => {
 
 describe('resolving a day', () => {
   it('applies both cards in full and uses up a day', () => {
-    let s = withSprint(rig(createGame(1), ['test/burn'], ['test/scope']), { debt: 5 })
+    let s = withSprint(rig(devFirst(1), ['test/burn'], ['test/scope']), { debt: 5 })
     s = mgrPlay(devPlay(s, 'test/burn'), 'test/scope')
     expect(s.lastRound?.delta).toEqual({ backlog: -8 + 3, debt: 10, days: 0, burnout: 0 })
     expect(s.sprint).toEqual({ backlog: START_BACKLOG - 5, debt: 15, daysLeft: SPRINT_DAYS - 1, burnout: 0 })
   })
 
   it('keeps tech debt between 0 and 100%', () => {
-    let s = withSprint(rig(createGame(1), ['test/cleanup'], ['test/scope']), { debt: 5 })
+    let s = withSprint(rig(devFirst(1), ['test/cleanup'], ['test/scope']), { debt: 5 })
     s = mgrPlay(devPlay(s, 'test/cleanup'), 'test/scope')
     expect(s.sprint.debt).toBe(0)
   })
 
   it('applies changes to the days left', () => {
-    let s = rig(createGame(1), ['test/burn'], ['test/deadline'])
+    let s = rig(devFirst(1), ['test/burn'], ['test/deadline'])
     s = mgrPlay(devPlay(s, 'test/burn'), 'test/deadline')
     expect(s.sprint.daysLeft).toBe(SPRINT_DAYS - 2 - 1)
   })
@@ -186,7 +189,7 @@ describe('resolving a day', () => {
 
 describe('burnout', () => {
   it('changes by the burnout on both cards, and characters repeat it', () => {
-    let s = rig(createGame(1), ['test/crunch'], ['test/meeting'])
+    let s = rig(devFirst(1), ['test/crunch'], ['test/meeting'])
     s = mgrPlay(devPlay(s, 'test/crunch'), 'test/meeting')
     expect(s.sprint.burnout).toBe(25)
     s = rig(reducer(s, { type: 'nextRound' }), ['test/cleanup'], ['test/scope'])
@@ -203,7 +206,7 @@ describe('characters', () => {
   }
 
   it('apply once when played, then repeat every later day while on the board', () => {
-    let s = withSprint(rig(createGame(1), ['test/intern'], ['test/nephew']), { debt: 50 })
+    let s = withSprint(rig(devFirst(1), ['test/intern'], ['test/nephew']), { debt: 50 })
     s = mgrPlay(devPlay(s, 'test/intern'), 'test/nephew')
     expect(s.lastRound?.delta).toEqual({ backlog: -5 + 10, debt: -5, days: 0, burnout: 0 })
     expect(s.effects.map((e) => e.name).sort()).toEqual(['test/intern', 'test/nephew'])
@@ -215,7 +218,7 @@ describe('characters', () => {
   })
 
   it('stay on the board instead of going back into the deck', () => {
-    let s = rig(createGame(1), ['test/intern'], ['test/scope'])
+    let s = rig(devFirst(1), ['test/intern'], ['test/scope'])
     const intern = s.players.dev.hand[0]
     s = reducer(mgrPlay(devPlay(s, 'test/intern'), 'test/scope'), { type: 'nextRound' })
     expect(s.players.dev.discard).not.toContainEqual(intern)
@@ -224,7 +227,7 @@ describe('characters', () => {
   })
 
   it('ordinary cards don’t stay on the board', () => {
-    let s = rig(createGame(1), ['test/burn'], ['test/scope'])
+    let s = rig(devFirst(1), ['test/burn'], ['test/scope'])
     s = mgrPlay(devPlay(s, 'test/burn'), 'test/scope')
     expect(s.effects).toHaveLength(0)
   })
@@ -238,7 +241,7 @@ describe('elimination', () => {
   const onBoard = (s: GameState) => s.effects.map((e) => e.name).sort()
 
   it('takes a named character off the board for good, so it stops repeating', () => {
-    let s = rig(createGame(1), ['test/intern'], ['test/scope'])
+    let s = rig(devFirst(1), ['test/intern'], ['test/scope'])
     s = mgrPlay(devPlay(s, 'test/intern'), 'test/scope')
     const intern = s.history[0].dev
     s = nextDay(s, 'test/cleanup', 'test/fire-intern')
@@ -251,28 +254,28 @@ describe('elimination', () => {
   })
 
   it('matches a target against the character field too', () => {
-    let s = rig(createGame(1), ['test/cleanup'], ['test/nephew'])
+    let s = rig(devFirst(1), ['test/cleanup'], ['test/nephew'])
     s = mgrPlay(devPlay(s, 'test/cleanup'), 'test/nephew')
     s = nextDay(s, 'test/lunch', 'test/scope')
     expect(onBoard(s)).toEqual([])
   })
 
   it('catches a character played the same day', () => {
-    let s = rig(createGame(1), ['test/intern'], ['test/fire-intern'])
+    let s = rig(devFirst(1), ['test/intern'], ['test/fire-intern'])
     s = mgrPlay(devPlay(s, 'test/intern'), 'test/fire-intern')
     expect(onBoard(s)).toEqual([])
     expect(s.eliminated).toEqual([s.history[0].dev.uid])
   })
 
   it('“latest” takes the other side’s most recent character', () => {
-    let s = rig(createGame(1), ['test/intern'], ['test/nephew'])
+    let s = rig(devFirst(1), ['test/intern'], ['test/nephew'])
     s = mgrPlay(devPlay(s, 'test/intern'), 'test/nephew')
     s = nextDay(s, 'test/reorg', 'test/scope')
     expect(onBoard(s)).toEqual(['test/intern'])
   })
 
   it('can’t be played until the other side has played its target', () => {
-    let s = rig(createGame(1), ['test/lunch', 'test/burn'], ['test/scope'])
+    let s = rig(devFirst(1), ['test/lunch', 'test/burn'], ['test/scope'])
     const lunch = s.players.dev.hand[0]
     expect(canPlayCard(s, 'dev', lunch)).toBe(false)
     expect(reducer(s, { type: 'play', side: 'dev', uid: lunch.uid })).toBe(s)
@@ -284,26 +287,26 @@ describe('elimination', () => {
   })
 
   it('can answer a character played the same day', () => {
-    let s = rig(createGame(1), ['test/intern'], ['test/fire-intern', 'test/scope'])
+    let s = rig(devFirst(1), ['test/intern'], ['test/fire-intern', 'test/scope'])
     expect(canPlayCard(s, 'mgr', s.players.mgr.hand[0])).toBe(false)
     s = devPlay(s, 'test/intern')
     expect(canPlayCard(s, 'mgr', s.players.mgr.hand[0])).toBe(true)
   })
 
   it('lets anything be played when nothing else can, so the game never gets stuck', () => {
-    const s = rig(createGame(1), ['test/lunch', 'test/reorg'], ['test/scope'])
+    const s = rig(devFirst(1), ['test/lunch', 'test/reorg'], ['test/scope'])
     expect(s.players.dev.hand.every((c) => canPlayCard(s, 'dev', c))).toBe(true)
   })
 
   it('the manager never plays an elimination whose target isn’t in play', () => {
     for (let round = 1; round <= 20; round++) {
-      const s = { ...rig(createGame(round), ['test/burn'], ['test/fire-intern', 'test/scope', 'test/rush']), round }
+      const s = { ...rig(devFirst(round), ['test/burn'], ['test/fire-intern', 'test/scope', 'test/rush']), round }
       expect(chooseManagerCard(s)?.defId).not.toBe('test/fire-intern')
     }
   })
 
   it('does nothing when its target isn’t on the board', () => {
-    let s = rig(createGame(1), ['test/burn'], ['test/fire-intern'])
+    let s = rig(devFirst(1), ['test/burn'], ['test/fire-intern'])
     s = mgrPlay(devPlay(s, 'test/burn'), 'test/fire-intern')
     expect(s.lastRound?.eliminated).toEqual([])
     expect(s.lastRound?.delta).toEqual({ backlog: -8, debt: 10, days: 0, burnout: 0 })
@@ -312,7 +315,7 @@ describe('elimination', () => {
 
 describe('ending the sprint', () => {
   it('ships when the backlog reaches 0', () => {
-    let s = rig(createGame(1), ['test/ship'], ['test/scope'])
+    let s = rig(devFirst(1), ['test/ship'], ['test/scope'])
     s = mgrPlay(devPlay(s, 'test/ship'), 'test/scope')
     expect(s.phase).toBe('over')
     expect(s.ending).toBe('shipped')
@@ -320,7 +323,7 @@ describe('ending the sprint', () => {
   })
 
   it('goes down when tech debt reaches 100%, even on the day you ship', () => {
-    let s = withSprint(rig(createGame(1), ['test/ship'], ['test/rush']), { debt: MAX_DEBT - 50 })
+    let s = withSprint(rig(devFirst(1), ['test/ship'], ['test/rush']), { debt: MAX_DEBT - 50 })
     s = mgrPlay(devPlay(s, 'test/ship'), 'test/rush')
     expect(s.sprint.debt).toBe(MAX_DEBT)
     expect(s.ending).toBe('outage')
@@ -328,7 +331,7 @@ describe('ending the sprint', () => {
   })
 
   it('misses the deadline when the days run out', () => {
-    let s = withSprint(rig(createGame(1), ['test/burn'], ['test/scope']), { daysLeft: 1 })
+    let s = withSprint(rig(devFirst(1), ['test/burn'], ['test/scope']), { daysLeft: 1 })
     s = mgrPlay(devPlay(s, 'test/burn'), 'test/scope')
     expect(s.ending).toBe('deadline')
     expect(s.winner).toBe('mgr')
@@ -345,7 +348,7 @@ describe('ending the sprint', () => {
 
 describe('manager AI', () => {
   it('plays a card from his hand, the same one every time for the same game', () => {
-    const s = createGame(5)
+    const s = devFirst(5)
     const pick = chooseManagerCard({ ...s, phase: 'respond' })
     expect(s.players.mgr.hand).toContainEqual(pick)
     expect(chooseManagerCard({ ...s, phase: 'respond' })).toEqual(pick)

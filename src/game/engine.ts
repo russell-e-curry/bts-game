@@ -110,7 +110,7 @@ export function createGame(seed: number): GameState {
     seed,
     nextUid: 1,
     round: 1,
-    leader: 'dev',
+    leader: 'mgr', // the manager always opens; after that the lead switches every day
     phase: 'lead',
     players: {
       dev: { hand: [], drawPile: [], discard: [] },

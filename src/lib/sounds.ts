@@ -49,15 +49,22 @@ export function preloadSounds(names: SoundName[]) {
   names.forEach(load)
 }
 
-/** Play a sound. Sounds may overlap: each call gets its own source. */
+/** A sound that couldn't start within this long (ms) is dropped rather than played late. */
+const MAX_LATE_MS = 500
+
+/**
+ * Play a sound. Sounds may overlap: each call gets its own source. The manager can play before your first
+ * tap, while sound is still blocked; that sound is skipped, so it doesn't go off when you do tap.
+ */
 export function playSound(name: SoundName) {
-  unlock()
-  load(name).then((buffer) => {
-    const ctx = getContext()
-    if (!buffer || !ctx) return
+  const ctx = getContext()
+  if (!ctx) return
+  const asked = performance.now()
+  Promise.all([load(name), ctx.resume()]).then(([buffer]) => {
+    if (!buffer || performance.now() - asked > MAX_LATE_MS) return
     const source = ctx.createBufferSource()
     source.buffer = buffer
     source.connect(ctx.destination)
     source.start()
-  })
+  }, () => {})
 }

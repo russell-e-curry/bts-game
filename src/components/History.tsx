@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useLayoutEffect, useMemo } from 'react'
 import { cardDef } from '../game/engine'
 import type { ActiveEffect, RoundRecord, Side } from '../game/types'
 import { useDragScroll } from '../hooks/useDragScroll'
@@ -32,6 +32,23 @@ export function History({ history, effects, eliminated, bindPeek, peekKey, onDra
     if (!el) return
     el.scrollTo({ left: el.scrollWidth, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
   }, [history.length, ref])
+
+  // That smooth scroll can be cut short (by a touch, a swipe's momentum or a resize), which would leave the
+  // strip partway back. So jump to the end once the round's cards have landed, and whenever the strip changes size.
+  const landed = pendingRound === undefined
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (landed && el) el.scrollLeft = el.scrollWidth
+  }, [landed, ref])
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const observer = new ResizeObserver(() => {
+      el.scrollLeft = el.scrollWidth
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [ref])
 
   const mini = (r: RoundRecord, side: Side) => {
     const card = r[side]

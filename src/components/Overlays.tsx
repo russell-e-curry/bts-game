@@ -71,7 +71,7 @@ export function Menu({ onClose, onNewGame }: MenuProps) {
       <div className="sheet">
         <h2 id="menu-title" className="sheet__title">How to play</h2>
         <ul className="sheet__rules">
-          <li>Each round is a day of the sprint. You and the manager each play a card; who goes first switches every day.</li>
+          <li>Each round is a day of the sprint. You and the manager each play a card. The manager goes first on day one, then it switches every day.</li>
           <li>Both cards apply in full. Each one changes the backlog, tech debt and your burnout by the amounts shown on it.</li>
           <li>Your cards mostly burn backlog and pay down tech debt. The manager’s mostly add scope and pile on debt.</li>
           <li>If tech debt reaches 100%, production goes down and you lose. If your burnout reaches 100%, you burn out and lose.</li>

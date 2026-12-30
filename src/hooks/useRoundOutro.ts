@@ -58,6 +58,10 @@ export function useRoundOutro(state: GameState, onNextRound: () => void): Outro 
       setOutro({ round, stage: 'fly' })
       const duration = reducedMotion() ? 0 : FLY_MS
 
+      // Make sure the newest round is in view before measuring where the cards should land.
+      const strip = document.querySelector<HTMLElement>('.history__strip')
+      if (strip) strip.scrollLeft = strip.scrollWidth
+
       for (const side of ['mgr', 'dev'] as const) {
         const from = document.querySelector<HTMLElement>(`[data-table-card="${side}"]`)
         const to = document.querySelector<HTMLElement>(`[data-hist-card="${round}:${side}"]`)
