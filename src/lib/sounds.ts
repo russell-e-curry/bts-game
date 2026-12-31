@@ -1,5 +1,5 @@
 /** Every sound effect in the game. Each one lives at public/sounds/<name>.mp3 (copied from sts-game). */
-export type SoundName = 'card-play' | 'card-discard'
+export type SoundName = 'card-play' | 'card-discard' | 'counter-change' | 'counter-lose' | 'counter-win'
 
 /**
  * One shared Web Audio context, unlocked by the first tap or key press. Phones block sounds that don't
